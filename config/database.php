@@ -5,11 +5,11 @@ declare(strict_types=1);
  * Configuração de conexão com o MariaDB/MySQL do XAMPP.
  * Porta padrão configurada neste ambiente XAMPP: 3308 (com fallback automático para 3306).
  */
-define('DB_HOST', getenv('PETFINDER_DB_HOST') ?: '127.0.0.1');
-define('DB_PORT', getenv('PETFINDER_DB_PORT') ?: '3308');
-define('DB_NAME', getenv('PETFINDER_DB_NAME') ?: 'petfinder');
-define('DB_USER', getenv('PETFINDER_DB_USER') ?: 'root');
-define('DB_PASS', getenv('PETFINDER_DB_PASS') !== false ? getenv('PETFINDER_DB_PASS') : '');
+define('PETFINDER_DB_HOST', getenv('PETFINDER_DB_HOST') ?: '8inuzy.h.filess.io');
+define('PETFINDER_DB_PORT', getenv('PETFINDER_DB_PORT') ?: '61032');
+define('PETFINDER_DB_NAME', getenv('PETFINDER_DB_NAME') ?: 'PetFinder_equipment');
+define('PETFINDER_DB_USER', getenv('PETFINDER_DB_USER') ?: 'PetFinder_equipment');
+define('PETFINDER_DB_PASS', getenv('PETFINDER_DB_PASS') ?: 'b55026e23110b7dfca5687ad6812815053b9278d');
 
 /**
  * Retorna instância singleton de PDO conectada ao banco `petfinder`.
