@@ -1,0 +1,4 @@
+/config/.app.key
+/.env
+/.env.*
+/uploads/pets/pet_*

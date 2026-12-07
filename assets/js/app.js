@@ -1,0 +1,317 @@
+(function () {
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const basePath = document.querySelector('meta[name="base-url"]')?.content || '';
+
+  function showToast(message) {
+    let toast = document.getElementById('pf-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'pf-toast';
+      toast.className = 'toast';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('show'), 2800);
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // Curtir publicação
+  document.addEventListener('click', async (event) => {
+    const likeBtn = event.target.closest('[data-like-btn]');
+    if (!likeBtn) return;
+
+    const pubId = Number(likeBtn.dataset.pubId);
+    if (!pubId) return;
+
+    try {
+      const res = await fetch(`${basePath}/api/like.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_publicacao: pubId, csrf_token: csrfToken }),
+      });
+      const data = await res.json();
+      if (res.status === 401 && data.requiresAuth) {
+        showToast(data.error || 'Entre na sua conta para curtir.');
+        setTimeout(() => {
+          window.location.href = `${basePath}/auth.php`;
+        }, 900);
+        return;
+      }
+      if (!data.ok) {
+        showToast(data.error || 'Erro ao curtir.');
+        return;
+      }
+
+      likeBtn.classList.toggle('liked', Boolean(data.liked));
+      const countEl = likeBtn.querySelector('[data-like-count]');
+      if (countEl) {
+        countEl.textContent = String(data.total);
+      }
+    } catch (err) {
+      showToast('Falha de conexão ao curtir.');
+    }
+  });
+
+  // Focar campo de comentário
+  document.addEventListener('click', (event) => {
+    const focusBtn = event.target.closest('[data-focus-comment]');
+    if (!focusBtn) return;
+    const pubId = focusBtn.dataset.pubId;
+    const input = document.querySelector(`#comment-input-${pubId}`);
+    if (input) {
+      input.focus();
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  });
+
+  // Enviar comentário em tempo real
+  document.addEventListener('submit', async (event) => {
+    const form = event.target.closest('[data-comment-form]');
+    if (!form) return;
+    event.preventDefault();
+
+    const pubId = Number(form.dataset.pubId);
+    const input = form.querySelector('input[name="texto"]');
+    const texto = input ? input.value.trim() : '';
+    if (!texto) return;
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+      const res = await fetch(`${basePath}/api/comment.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_publicacao: pubId,
+          texto,
+          csrf_token: csrfToken,
+        }),
+      });
+      const data = await res.json();
+      if (res.status === 401 && data.requiresAuth) {
+        showToast(data.error || 'Entre na sua conta para comentar.');
+        setTimeout(() => {
+          window.location.href = `${basePath}/auth.php`;
+        }, 900);
+        return;
+      }
+      if (!data.ok) {
+        showToast(data.error || 'Não foi possível comentar.');
+        return;
+      }
+
+      const list = document.querySelector(`#comments-list-${pubId}`);
+      if (list && data.comment) {
+        const emptyHint = list.querySelector('[data-empty-comments]');
+        if (emptyHint) emptyHint.remove();
+
+        const item = document.createElement('div');
+        item.className = 'comment-item';
+        item.innerHTML = `
+          <div class="avatar avatar-sm">${escapeHtml(data.comment.iniciais)}</div>
+          <div class="comment-bubble">
+            <div class="comment-head">
+              <span class="comment-author">${escapeHtml(data.comment.autor_nome)}</span>
+              <span class="comment-time">${escapeHtml(data.comment.tempo)}</span>
+            </div>
+            <div>${escapeHtml(data.comment.texto)}</div>
+          </div>
+        `;
+        list.appendChild(item);
+      }
+
+      const countSpan = document.querySelector(`[data-comment-count="${pubId}"]`);
+      if (countSpan) {
+        countSpan.textContent = String(data.total);
+      }
+
+      if (input) input.value = '';
+      showToast('Comentário publicado!');
+    } catch (err) {
+      showToast('Erro ao enviar comentário.');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+
+  // Compartilhar publicação
+  document.addEventListener('click', async (event) => {
+    const shareBtn = event.target.closest('[data-share-btn]');
+    if (!shareBtn) return;
+
+    const pubId = shareBtn.dataset.pubId;
+    const petName = shareBtn.dataset.petName || 'este animal';
+    const shareUrl = `${window.location.origin}${basePath}/publicacao.php?id=${pubId}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `PetFinder — Ajude a encontrar ${petName}`,
+          text: `Ajude a divulgar ${petName} no PetFinder!`,
+          url: shareUrl,
+        });
+        return;
+      } catch (e) {
+        // Fallback para copiar link se o usuário cancelar ou não suportar
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast('Link da publicação copiado para compartilhar!');
+    } catch (e) {
+      prompt('Copie o link para compartilhar:', shareUrl);
+    }
+  });
+
+  // Alterar status (Perdido / Encontrado)
+  document.addEventListener('click', async (event) => {
+    const statusBtn = event.target.closest('[data-toggle-status]');
+    if (!statusBtn) return;
+
+    const pubId = Number(statusBtn.dataset.pubId);
+    const targetStatus = statusBtn.dataset.targetStatus;
+
+    try {
+      const res = await fetch(`${basePath}/api/status.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_publicacao: pubId,
+          status: targetStatus,
+          csrf_token: csrfToken,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        showToast(data.error || 'Erro ao atualizar status.');
+        return;
+      }
+      showToast(
+        data.status === 'encontrado'
+          ? 'Que ótima notícia! Status atualizado para Encontrado.'
+          : 'Status atualizado para Animal Perdido.'
+      );
+      setTimeout(() => window.location.reload(), 650);
+    } catch (err) {
+      showToast('Erro de rede ao atualizar status.');
+    }
+  });
+
+  // Modal de contato protegido ("Tenho informações")
+  const contactModal = document.getElementById('contact-modal');
+  const contactModalBody = document.getElementById('contact-modal-body');
+
+  document.addEventListener('click', async (event) => {
+    const contactBtn = event.target.closest('[data-contact-btn]');
+    if (!contactBtn) return;
+
+    const pubId = Number(contactBtn.dataset.pubId);
+    if (!contactModal || !contactModalBody) return;
+
+    contactModalBody.innerHTML = '<p style="color:var(--text-muted);margin:0;">Carregando contato protegido...</p>';
+    contactModal.classList.add('open');
+
+    try {
+      const res = await fetch(`${basePath}/api/contact.php?id=${pubId}`);
+      const data = await res.json();
+
+      if (res.status === 401 && data.requiresAuth) {
+        contactModalBody.innerHTML = `
+          <p style="margin-top:0;color:var(--text-muted);">
+            ${escapeHtml(data.error)}
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+            <a class="btn btn-primary" href="${basePath}/auth.php">Entrar ou Cadastrar-se</a>
+            <button type="button" class="btn btn-outline" data-close-modal>Fechar</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (!data.ok) {
+        contactModalBody.innerHTML = `<p style="color:var(--danger);">${escapeHtml(data.error || 'Erro ao obter contato.')}</p>`;
+        return;
+      }
+
+      contactModalBody.innerHTML = `
+        <p style="margin:0 0 12px;color:var(--text-muted);">
+          Contato direto do responsável por <strong>${escapeHtml(data.animal_nome)}</strong>:
+        </p>
+        <div style="background:var(--green-50);border:1px solid var(--green-100);border-radius:12px;padding:14px;margin-bottom:16px;">
+          <div style="font-weight:700;color:var(--green-900);">${escapeHtml(data.tutor_nome)}</div>
+          <div style="font-size:1.15rem;font-weight:800;color:var(--green-700);margin-top:4px;">${escapeHtml(data.contato)}</div>
+          <div style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">Local: ${escapeHtml(data.localizacao)}</div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          ${data.whatsapp_url ? `<a class="btn btn-primary" target="_blank" rel="noopener noreferrer" href="${escapeHtml(data.whatsapp_url)}">Conversar no WhatsApp</a>` : ''}
+          ${data.tel_url ? `<a class="btn btn-outline" href="${escapeHtml(data.tel_url)}">Ligar agora</a>` : ''}
+        </div>
+      `;
+    } catch (err) {
+      contactModalBody.innerHTML = '<p style="color:var(--danger);">Erro ao carregar informações de contato.</p>';
+    }
+  });
+
+  document.addEventListener('click', (event) => {
+    if (event.target.matches('[data-close-modal]') || event.target === contactModal) {
+      contactModal?.classList.remove('open');
+    }
+  });
+
+  // Preview de foto no formulário de cadastro de animal
+  const photoInput = document.getElementById('pet-photo-input');
+  const photoPreview = document.getElementById('pet-photo-preview');
+  const photoHint = document.getElementById('pet-photo-hint');
+  if (photoInput && photoPreview) {
+    photoInput.addEventListener('change', () => {
+      const file = photoInput.files && photoInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        photoPreview.src = String(ev.target?.result || '');
+        photoPreview.style.display = 'block';
+        if (photoHint) photoHint.textContent = `Arquivo selecionado: ${file.name}`;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Máscara simples de telefone brasileiro
+  document.querySelectorAll('[data-phone-mask]').forEach((input) => {
+    input.addEventListener('input', () => {
+      let v = input.value.replace(/\D/g, '').slice(0, 11);
+      if (v.length > 6) {
+        v = v.length === 11
+          ? `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`
+          : `(${v.slice(0, 2)}) ${v.slice(2, 6)}-${v.slice(6)}`;
+      } else if (v.length > 2) {
+        v = `(${v.slice(0, 2)}) ${v.slice(2)}`;
+      }
+      input.value = v;
+    });
+  });
+
+  // Contador dinâmico de caracteres em campos com data-char-counter
+  document.querySelectorAll('[data-char-counter]').forEach((counter) => {
+    const targetId = counter.dataset.charCounter;
+    const field = document.getElementById(targetId);
+    if (!field) return;
+    const max = Number(field.getAttribute('maxlength')) || 0;
+    const updateCounter = () => {
+      const len = field.value.length;
+      counter.textContent = max ? `${len} / ${max}` : String(len);
+      counter.style.color = max && len >= max ? 'var(--orange-600)' : 'var(--text-muted)';
+    };
+    field.addEventListener('input', updateCounter);
+    updateCounter();
+  });
+})();

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="bgBird" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff7ed"/>
+      <stop offset="100%" stop-color="#ecfdf5"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bgBird)"/>
+  <!-- Perch -->
+  <rect x="140" y="455" width="520" height="24" rx="12" fill="#92400e"/>
+  <!-- Crest -->
+  <path d="M395 140 Q425 75 465 110 Q435 125 420 158 Z" fill="#facc15"/>
+  <path d="M385 145 Q400 90 435 115" fill="none" stroke="#eab308" stroke-width="10" stroke-linecap="round"/>
+  <!-- Body & Wings -->
+  <ellipse cx="400" cy="340" rx="88" ry="128" fill="#94a3b8"/>
+  <ellipse cx="348" cy="350" rx="34" ry="90" transform="rotate(8 348 350)" fill="#cbd5e1"/>
+  <ellipse cx="452" cy="350" rx="34" ry="90" transform="rotate(-8 452 350)" fill="#cbd5e1"/>
+  <!-- Head -->
+  <circle cx="400" cy="205" r="70" fill="#fde047"/>
+  <!-- Orange cheeks -->
+  <circle cx="362" cy="218" r="18" fill="#f97316"/>
+  <circle cx="438" cy="218" r="18" fill="#f97316"/>
+  <!-- Eyes -->
+  <circle cx="372" cy="195" r="9" fill="#0f172a"/>
+  <circle cx="428" cy="195" r="9" fill="#0f172a"/>
+  <circle cx="375" cy="192" r="3" fill="#ffffff"/>
+  <circle cx="431" cy="192" r="3" fill="#ffffff"/>
+  <!-- Beak -->
+  <polygon points="390,210 410,210 400,235" fill="#fb923c"/>
+  <!-- Feet -->
+  <path d="M368 452 L368 468 M432 452 L432 468" stroke="#fb923c" stroke-width="10" stroke-linecap="round"/>
+</svg>

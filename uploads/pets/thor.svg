@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfdf5"/>
+      <stop offset="100%" stop-color="#d1fae5"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <ellipse cx="400" cy="520" rx="340" ry="70" fill="#a7f3d0"/>
+  <!-- Body -->
+  <ellipse cx="400" cy="435" rx="120" ry="105" fill="#1e293b"/>
+  <!-- White chest patch -->
+  <ellipse cx="400" cy="425" rx="58" ry="75" fill="#f8fafc"/>
+  <!-- Ears -->
+  <polygon points="295,180 345,120 355,215" fill="#1e293b"/>
+  <polygon points="505,180 455,120 445,215" fill="#1e293b"/>
+  <!-- Head -->
+  <circle cx="400" cy="245" r="108" fill="#1e293b"/>
+  <!-- White face stripe -->
+  <ellipse cx="400" cy="280" rx="52" ry="44" fill="#f8fafc"/>
+  <rect x="387" y="175" width="26" height="80" rx="13" fill="#f8fafc"/>
+  <!-- Eyes -->
+  <circle cx="356" cy="228" r="13" fill="#ffffff"/>
+  <circle cx="444" cy="228" r="13" fill="#ffffff"/>
+  <circle cx="356" cy="228" r="8" fill="#0f172a"/>
+  <circle cx="444" cy="228" r="8" fill="#0f172a"/>
+  <!-- Nose & happy tongue -->
+  <ellipse cx="400" cy="268" rx="18" ry="13" fill="#0f172a"/>
+  <path d="M376 294 Q400 314 424 294" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M390 304 Q400 332 410 304 Z" fill="#fb7185"/>
+  <!-- Collar -->
+  <path d="M322 350 Q400 380 478 350" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round"/>
+</svg>
