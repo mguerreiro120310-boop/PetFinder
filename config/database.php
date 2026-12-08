@@ -10,7 +10,8 @@ define('DB_HOST', getenv('PETFINDER_DB_HOST') ?: '8inuzy.h.filess.io');
 define('DB_PORT', getenv('PETFINDER_DB_PORT') ?: '61032');
 define('DB_NAME', getenv('PETFINDER_DB_NAME') ?: 'PetFinder_equipment');
 define('DB_USER', getenv('PETFINDER_DB_USER') ?: 'PetFinder_equipment');
-define('DB_PASS', getenv('PETFINDER_DB_PASS') ?: 'murilo123');
+define('DB_PASS', (string) getenv('PETFINDER_DB_PASS'));
+
  
 function getPDO(): PDO
 {

@@ -9,7 +9,12 @@ RUN docker-php-ext-install pdo_mysql \
     '    AllowOverride All' \
     '</Directory>' > /etc/apache2/conf-available/petfinder.conf \
  && a2enconf petfinder \
- && printf 'upload_max_filesize=5M\npost_max_size=8M\n' \
+ && printf '%s\n' \
+    'upload_max_filesize=5M' \
+    'post_max_size=8M' \
+    'display_errors=Off' \
+    'log_errors=On' \
+    'zend.exception_ignore_args=On' \
     > "$PHP_INI_DIR/conf.d/petfinder.ini"
 
 COPY *.php ./
