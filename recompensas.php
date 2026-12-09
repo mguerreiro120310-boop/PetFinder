@@ -21,7 +21,7 @@ $pageTitle = 'Recompensas — PetFinder';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<main class="container container-narrow feed-layout">
+<main class="container feed-layout">
   <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;">
     <div>
       <span class="badge badge-reward">Gratificação por reencontro</span>

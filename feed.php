@@ -34,7 +34,7 @@ function buildFeedFilterUrl(array $overrides): string
 }
 ?>
 
-<main class="container container-narrow feed-layout">
+<main class="container feed-layout">
   <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;">
     <div>
       <h1 style="margin:0;font-size:1.65rem;">Feed da Comunidade</h1>

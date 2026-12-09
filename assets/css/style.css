@@ -65,13 +65,13 @@ img {
 
 .container {
   width: 100%;
-  max-width: 1140px;
+  max-width: 1360px;
   margin: 0 auto;
-  padding: 0 18px;
+  padding: 0 24px;
 }
 
 .container-narrow {
-  max-width: 720px;
+  max-width: 920px;
 }
 
 /* Navbar */
@@ -722,9 +722,16 @@ img {
 }
 
 .feed-stream {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 24px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .feed-stream {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .post-card {
