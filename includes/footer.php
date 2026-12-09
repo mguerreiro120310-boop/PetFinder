@@ -48,6 +48,7 @@ declare(strict_types=1);
     </a>
   </nav>
 
-  <script src="<?= e(baseUrl('assets/js/app.js')) ?>"></script>
+  <?php $jsVer = @filemtime(__DIR__ . '/../assets/js/app.js') ?: '20261209'; ?>
+  <script src="<?= e(baseUrl('assets/js/app.js')) ?>?v=<?= e((string) $jsVer) ?>"></script>
 </body>
 </html>

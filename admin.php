@@ -271,44 +271,48 @@ require_once __DIR__ . '/includes/header.php';
               <?php foreach ($publications as $pub): ?>
                 <?php $isFound = $pub['status'] === 'encontrado'; ?>
                 <tr>
-                  <td>
-                    <div style="display:flex;align-items:center;gap:10px;">
-                      <img src="<?= e($pub['foto_url']) ?>" alt="<?= e($pub['animal_nome']) ?>" class="admin-thumb">
-                      <div>
-                        <strong><?= e($pub['animal_nome']) ?></strong>
-                        <div style="font-size:0.8rem;color:var(--text-muted);">
+                  <td data-label="Animal">
+                    <div class="admin-pet-cell">
+                      <img src="<?= e($pub['foto_url']) ?>" alt="<?= e($pub['animal_nome']) ?>" class="admin-thumb" width="56" height="56">
+                      <div class="admin-pet-info">
+                        <strong class="admin-pet-name"><?= e($pub['animal_nome']) ?></strong>
+                        <div class="admin-muted">
                           <?= e($pub['especie']) ?> • <?= count($pub['fotos']) ?> foto(s)
                         </div>
                         <?php if ($pub['oferece_recompensa'] && !$isFound): ?>
-                          <span class="badge badge-reward" style="font-size:0.72rem;padding:2px 8px;margin-top:3px;">
+                          <span class="badge badge-reward admin-reward-pill">
                             <?= e($pub['recompensa_valor']) ?>
                           </span>
                         <?php endif; ?>
                       </div>
                     </div>
                   </td>
-                  <td>
-                    <strong><?= e($pub['tutor_nome']) ?></strong>
-                    <div style="font-size:0.83rem;color:var(--green-700);font-weight:600;"><?= e($pub['contato']) ?></div>
-                    <div style="font-size:0.75rem;color:var(--text-muted);">
-                      <?= empty($pub['id_usuario']) ? 'Sem conta (visitante)' : 'Conta #' . (int) $pub['id_usuario'] ?>
+                  <td data-label="Responsável &amp; Contato">
+                    <div class="admin-contact-cell">
+                      <strong><?= e($pub['tutor_nome']) ?></strong>
+                      <div class="admin-phone"><?= e($pub['contato']) ?></div>
+                      <div class="admin-submeta">
+                        <?= empty($pub['id_usuario']) ? 'Sem conta (visitante)' : 'Conta #' . (int) $pub['id_usuario'] ?>
+                      </div>
                     </div>
                   </td>
-                  <td>
-                    <div><?= e($pub['localizacao']) ?></div>
-                    <div style="font-size:0.8rem;color:var(--text-muted);">
-                      Desap.: <?= e(formatDateBr($pub['data_desaparecimento'])) ?>
+                  <td data-label="Local &amp; Data">
+                    <div class="admin-loc-cell">
+                      <div><?= e($pub['localizacao']) ?></div>
+                      <div class="admin-muted">
+                        Desap.: <?= e(formatDateBr($pub['data_desaparecimento'])) ?>
+                      </div>
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <?php if ($isFound): ?>
                       <span class="badge badge-found"><span class="badge-dot"></span>Encontrado</span>
                     <?php else: ?>
                       <span class="badge badge-lost"><span class="badge-dot"></span>Perdido</span>
                     <?php endif; ?>
                   </td>
-                  <td>
-                    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <td data-label="Ações">
+                    <div class="admin-actions-cell">
                       <a class="btn btn-outline btn-sm" href="<?= e(baseUrl('publicacao.php?id=' . (int) $pub['id_publicacao'])) ?>" target="_blank">Ver</a>
                       <form method="POST" action="<?= e(baseUrl('admin.php')) ?>" style="margin:0;">
                         <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
@@ -354,15 +358,15 @@ require_once __DIR__ . '/includes/header.php';
             <tbody>
               <?php foreach ($comments as $cm): ?>
                 <tr>
-                  <td><strong><?= e($cm['autor_nome']) ?></strong></td>
-                  <td>
+                  <td data-label="Autor"><strong><?= e($cm['autor_nome']) ?></strong></td>
+                  <td data-label="Publicação">
                     <a href="<?= e(baseUrl('publicacao.php?id=' . (int) $cm['id_publicacao'])) ?>" style="color:var(--green-700);font-weight:600;">
                       <?= e($cm['animal_nome']) ?> (#<?= (int) $cm['id_publicacao'] ?>)
                     </a>
                   </td>
-                  <td><?= e($cm['texto']) ?></td>
-                  <td style="white-space:nowrap;font-size:0.82rem;color:var(--text-muted);"><?= e(formatDateTimeBr($cm['data_comentario'])) ?></td>
-                  <td>
+                  <td data-label="Comentário"><?= e($cm['texto']) ?></td>
+                  <td data-label="Data" style="white-space:nowrap;font-size:0.82rem;color:var(--text-muted);"><?= e(formatDateTimeBr($cm['data_comentario'])) ?></td>
+                  <td data-label="Ação">
                     <form method="POST" action="<?= e(baseUrl('admin.php')) ?>" onsubmit="return confirm('Remover este comentário?');" style="margin:0;">
                       <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
                       <input type="hidden" name="tab" value="comentarios">
@@ -396,18 +400,18 @@ require_once __DIR__ . '/includes/header.php';
             <tbody>
               <?php foreach ($users as $u): ?>
                 <tr>
-                  <td>
+                  <td data-label="Usuário">
                     <strong><?= e($u['nome']) ?></strong>
                     <?php if (!empty($u['is_admin'])): ?>
                       <span class="badge badge-found" style="font-size:0.7rem;padding:2px 7px;margin-left:4px;">Admin</span>
                     <?php endif; ?>
                     <div style="font-size:0.82rem;color:var(--text-muted);"><?= e($u['email']) ?></div>
                   </td>
-                  <td><?= e(decryptSensitive($u['telefone'])) ?></td>
-                  <td><?= (int) $u['total_animais'] ?></td>
-                  <td style="font-size:0.82rem;color:var(--text-muted);"><?= e(formatDateBr($u['data_cadastro'])) ?></td>
-                  <td>
-                    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <td data-label="Telefone"><?= e(decryptSensitive($u['telefone'])) ?></td>
+                  <td data-label="Alertas"><?= (int) $u['total_animais'] ?></td>
+                  <td data-label="Cadastro" style="font-size:0.82rem;color:var(--text-muted);"><?= e(formatDateBr($u['data_cadastro'])) ?></td>
+                  <td data-label="Ações">
+                    <div class="admin-actions-cell">
                       <form method="POST" action="<?= e(baseUrl('admin.php')) ?>" style="margin:0;">
                         <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
                         <input type="hidden" name="tab" value="usuarios">

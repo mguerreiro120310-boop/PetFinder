@@ -347,7 +347,7 @@ require_once __DIR__ . '/includes/header.php';
           <div style="font-weight:800;color:#92400e;">Oferecer recompensa (opcional)</div>
           <div style="font-size:0.83rem;color:#78350f;">Incentive buscas oferecendo uma gratificação para quem encontrar o animal.</div>
         </div>
-        <div class="tab-switch" style="margin:0;min-width:230px;background:#fef3c7;">
+        <div class="tab-switch reward-tab-switch" style="margin:0;background:#fef3c7;">
           <button type="button" class="tab-btn <?= $old['oferece_recompensa'] !== '1' ? 'active' : '' ?>" data-cad-reward="0">Sem recompensa</button>
           <button type="button" class="tab-btn <?= $old['oferece_recompensa'] === '1' ? 'active' : '' ?>" data-cad-reward="1">Oferecer</button>
         </div>
