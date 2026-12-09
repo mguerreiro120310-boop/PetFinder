@@ -1,9 +1,10 @@
--- Banco de dados PetFinder
-CREATE DATABASE IF NOT EXISTS `petfinder`
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
+-- Estrutura do banco PetFinder
+-- Execute este arquivo DENTRO do banco já selecionado
+-- (XAMPP: crie/selecione `petfinder`; Filess.io/Render: o banco já vem criado).
+-- Selecione tudo (Ctrl+A) e execute de uma vez.
 
-USE `petfinder`;
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
 
 CREATE TABLE IF NOT EXISTS `usuarios` (
   `id_usuario` INT AUTO_INCREMENT PRIMARY KEY,
@@ -72,3 +73,5 @@ CREATE TABLE IF NOT EXISTS `curtidas` (
     FOREIGN KEY (`id_publicacao`) REFERENCES `publicacoes` (`id_publicacao`)
     ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SET FOREIGN_KEY_CHECKS = 1;

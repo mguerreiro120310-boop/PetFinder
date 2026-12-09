@@ -7,6 +7,31 @@ require_once __DIR__ . '/helpers.php';
 
 sendSecurityHeaders();
 
+/**
+ * Página amigável para erros inesperados (ex.: banco fora do ar),
+ * sem expor caminhos, senhas ou detalhes técnicos ao visitante.
+ */
+set_exception_handler(static function (Throwable $e): void {
+    error_log('[PetFinder] ' . get_class($e) . ': ' . $e->getMessage() . ' em ' . $e->getFile() . ':' . $e->getLine());
+    if (!headers_sent()) {
+        http_response_code(500);
+    }
+    $isApi = str_contains(str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? ''), '/api/');
+    if ($isApi) {
+        if (!headers_sent()) {
+            header('Content-Type: application/json; charset=utf-8');
+        }
+        echo json_encode(['ok' => false, 'error' => 'Serviço temporariamente indisponível. Tente novamente em instantes.'], JSON_UNESCAPED_UNICODE);
+        return;
+    }
+    echo '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>PetFinder — Indisponível</title></head>'
+        . '<body style="font-family:sans-serif;background:#f8fafc;color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">'
+        . '<div style="max-width:440px;text-align:center;padding:24px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;">'
+        . '<h1 style="color:#047857;margin-top:0;">PetFinder</h1>'
+        . '<p>O serviço está temporariamente indisponível. Tente novamente em instantes.</p>'
+        . '</div></body></html>';
+});
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_set_cookie_params([
         'lifetime' => 0,
