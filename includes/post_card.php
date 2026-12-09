@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Renderiza um card de publicação estilo Instagram com carrossel de até 3 fotos.
  * Requer variáveis: $pub (array), $currentUser (?array).
  */
-$canManage = canManagePublication($pub, $currentUser);
+$canManage = in_array((int) ($pub['id_publicacao'] ?? 0), $_SESSION['guest_pubs'] ?? [], true);
 $isFound = $pub['status'] === 'encontrado';
 $pubId = (int) $pub['id_publicacao'];
 $fotos = !empty($pub['fotos']) && is_array($pub['fotos']) ? $pub['fotos'] : [$pub['foto_url'] ?? resolvePhotoUrl($pub['foto'] ?? '')];
@@ -111,7 +111,7 @@ $fotoCount = count($fotos);
       <span><strong>Desapareceu em:</strong> <?= e(formatDateBr($pub['data_desaparecimento'])) ?></span>
       <span>
         <strong>Contato:</strong>
-        <?= isAdmin() ? e($pub['contato']) : e(maskPhone($pub['contato'])) . ' (clique em "Tenho informações")' ?>
+        <?= e(maskPhone($pub['contato'])) ?> (clique em "Tenho informações")
       </span>
     </div>
 
@@ -166,7 +166,6 @@ $fotoCount = count($fotos);
         data-comment-author
         minlength="<?= PF_LIMITS['user_name_min'] ?>"
         maxlength="<?= PF_LIMITS['user_name_max'] ?>"
-        value="<?= isAdmin() ? 'Administrador' : '' ?>"
         placeholder="Seu nome"
         required
       >

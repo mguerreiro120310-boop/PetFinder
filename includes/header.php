@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
 
-$currentUser = currentUser();
-$isAdminNav = isAdmin();
 $currentPage = $currentPage ?? basename($_SERVER['SCRIPT_NAME'] ?? 'index.php');
 $pageTitle = $pageTitle ?? 'PetFinder — Encontre seu melhor amigo';
 $flashes = getFlashes();
@@ -42,18 +40,10 @@ $cssVer = @filemtime(__DIR__ . '/../assets/css/style.css') ?: '20261209';
         <a class="nav-link <?= $currentPage === 'feed.php' ? 'active' : '' ?>" href="<?= e(baseUrl('feed.php')) ?>">Feed</a>
         <a class="nav-link <?= $currentPage === 'recompensas.php' ? 'active' : '' ?>" href="<?= e(baseUrl('recompensas.php')) ?>">Recompensas</a>
         <a class="nav-link <?= $currentPage === 'cadastrar_animal.php' ? 'active' : '' ?>" href="<?= e(baseUrl('cadastrar_animal.php')) ?>">Reportar Perdido</a>
-        <?php if ($isAdminNav): ?>
-          <a class="nav-link <?= $currentPage === 'admin.php' ? 'active' : '' ?>" href="<?= e(baseUrl('admin.php')) ?>">Admin</a>
-        <?php endif; ?>
       </nav>
 
       <div class="nav-actions">
-        <?php if ($isAdminNav): ?>
-          <a class="btn btn-primary btn-sm" href="<?= e(baseUrl('admin.php')) ?>">Painel Admin</a>
-          <a class="btn btn-outline btn-sm" href="<?= e(baseUrl('admin.php?logout=1')) ?>">Sair</a>
-        <?php else: ?>
-          <a class="btn btn-orange btn-sm" href="<?= e(baseUrl('cadastrar_animal.php')) ?>">+ Reportar Perdido</a>
-        <?php endif; ?>
+        <a class="btn btn-orange btn-sm" href="<?= e(baseUrl('cadastrar_animal.php')) ?>">+ Reportar Perdido</a>
       </div>
     </div>
   </header>

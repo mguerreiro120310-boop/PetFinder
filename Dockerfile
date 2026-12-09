@@ -22,6 +22,7 @@ RUN apt-get update \
     > "$PHP_INI_DIR/conf.d/petfinder.ini"
 
 COPY *.php ./
+COPY admin/ ./admin/
 COPY api/ ./api/
 COPY assets/ ./assets/
 COPY config/database.php config/security.php config/.htaccess ./config/

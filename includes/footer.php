@@ -8,8 +8,7 @@ $jsVer = @filemtime(__DIR__ . '/../assets/js/app.js') ?: '20261209';
         <strong style="color:var(--green-700);">PetFinder</strong> — Seu melhor amigo pode estar mais perto do que você imagina.
       </div>
       <div>
-        Comunidade unida para reencontros seguros • <?= date('Y') ?> •
-        <a href="<?= e(baseUrl('admin.php')) ?>" style="color:var(--green-700);font-weight:600;">Área do Administrador</a>
+        Comunidade unida para reencontros seguros • <?= date('Y') ?>
       </div>
     </div>
   </footer>

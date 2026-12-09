@@ -70,7 +70,7 @@ function ensureSchemaUpgraded(PDO $pdo): void
     }
     $checked = true;
 
-    if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['pf_schema_v3'])) {
+    if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['pf_schema_v4'])) {
         return;
     }
 
@@ -139,8 +139,26 @@ function ensureSchemaUpgraded(PDO $pdo): void
             $pdo->exec('ALTER TABLE `comentarios` MODIFY COLUMN `id_usuario` INT NULL DEFAULT NULL');
         }
 
+        // 6. Tabela dedicada de administradores e permissões (painel interno /admin)
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS `admin_usuarios` (
+              `id_admin` INT AUTO_INCREMENT PRIMARY KEY,
+              `nome` VARCHAR(40) NOT NULL,
+              `usuario` VARCHAR(40) NOT NULL UNIQUE,
+              `email` VARCHAR(150) NOT NULL UNIQUE,
+              `senha` VARCHAR(255) NOT NULL,
+              `papel` ENUM('super_admin', 'moderador', 'visualizador') NOT NULL DEFAULT 'moderador',
+              `pode_editar` TINYINT(1) NOT NULL DEFAULT 1,
+              `pode_excluir` TINYINT(1) NOT NULL DEFAULT 1,
+              `pode_gerenciar_permissoes` TINYINT(1) NOT NULL DEFAULT 0,
+              `ativo` TINYINT(1) NOT NULL DEFAULT 1,
+              `ultimo_acesso` DATETIME NULL DEFAULT NULL,
+              `data_cadastro` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        ");
+
         if (session_status() === PHP_SESSION_ACTIVE) {
-            $_SESSION['pf_schema_v3'] = true;
+            $_SESSION['pf_schema_v4'] = true;
         }
     } catch (Throwable $e) {
         error_log('[PetFinder] Aviso na migração automática de schema: ' . $e->getMessage());

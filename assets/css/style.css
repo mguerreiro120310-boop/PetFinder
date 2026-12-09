@@ -1439,6 +1439,55 @@ textarea.form-control {
 .admin-bar-fill.orange { background: var(--orange-500); }
 .admin-bar-fill.amber { background: #eab308; }
 
+/* Barra exclusiva do Painel Interno (/admin) */
+.admin-shell-body {
+  padding-bottom: 24px;
+}
+
+.admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 18px rgba(6, 78, 59, 0.18);
+}
+
+.admin-topbar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.admin-top-btn {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.admin-top-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.admin-top-logout {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fecaca;
+  border-color: rgba(254, 202, 202, 0.35);
+}
+
+.admin-top-logout:hover {
+  background: rgba(239, 68, 68, 0.35);
+  color: #ffffff;
+}
+
+.admin-hotspot-row {
+  padding-bottom: 6px;
+}
+
 /* Responsividade aprimorada para celular (< 768px) */
 @media (max-width: 767px) {
   body {

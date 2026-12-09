@@ -240,3 +240,59 @@ function fetchPlatformStats(): array
         'outros' => $outros,
     ];
 }
+
+/**
+ * Tendências de desaparecimento para o Dashboard Interno (/admin):
+ * locais com maior incidência, distribuição por porte e volume recente.
+ *
+ * @return array{
+ *   top_locais: array<int, array{localizacao: string, total: int, perdidos: int, encontrados: int}>,
+ *   portes: array{Pequeno: int, Médio: int, Grande: int},
+ *   ultimos_7_dias: int,
+ *   ultimos_30_dias: int
+ * }
+ */
+function fetchDisappearanceTrends(): array
+{
+    $pdo = getPDO();
+
+    $locRows = $pdo->query("
+        SELECT
+            TRIM(localizacao) AS localizacao,
+            COUNT(*) AS total,
+            SUM(CASE WHEN status = 'perdido' THEN 1 ELSE 0 END) AS perdidos,
+            SUM(CASE WHEN status = 'encontrado' THEN 1 ELSE 0 END) AS encontrados
+        FROM publicacoes
+        WHERE TRIM(localizacao) <> ''
+        GROUP BY TRIM(localizacao)
+        ORDER BY total DESC, perdidos DESC
+        LIMIT 8
+    ")->fetchAll();
+
+    $topLocais = [];
+    foreach ($locRows as $r) {
+        $topLocais[] = [
+            'localizacao' => (string) $r['localizacao'],
+            'total' => (int) $r['total'],
+            'perdidos' => (int) $r['perdidos'],
+            'encontrados' => (int) $r['encontrados'],
+        ];
+    }
+
+    $portes = ['Pequeno' => 0, 'Médio' => 0, 'Grande' => 0];
+    foreach ($pdo->query('SELECT porte, COUNT(*) AS qtd FROM animais GROUP BY porte')->fetchAll() as $pr) {
+        if (isset($portes[$pr['porte']])) {
+            $portes[$pr['porte']] = (int) $pr['qtd'];
+        }
+    }
+
+    $ultimos7 = (int) $pdo->query('SELECT COUNT(*) FROM publicacoes WHERE data_publicacao >= DATE_SUB(NOW(), INTERVAL 7 DAY)')->fetchColumn();
+    $ultimos30 = (int) $pdo->query('SELECT COUNT(*) FROM publicacoes WHERE data_publicacao >= DATE_SUB(NOW(), INTERVAL 30 DAY)')->fetchColumn();
+
+    return [
+        'top_locais' => $topLocais,
+        'portes' => $portes,
+        'ultimos_7_dias' => $ultimos7,
+        'ultimos_30_dias' => $ultimos30,
+    ];
+}

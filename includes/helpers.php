@@ -138,7 +138,7 @@ function jsonResponse(array $data, int $status = 200): void
 function baseUrl(string $path = ''): string
 {
     $scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
-    $base = preg_replace('#/(api|includes)$#', '', rtrim($scriptDir, '/'));
+    $base = preg_replace('#/(api|includes|admin)$#', '', rtrim($scriptDir, '/'));
     $base = $base === '' ? '' : $base;
     $cleanPath = ltrim($path, '/');
     return $cleanPath === '' ? ($base ?: '/') : "{$base}/{$cleanPath}";

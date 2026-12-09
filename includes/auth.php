@@ -85,50 +85,141 @@ function isLoggedIn(): bool
 }
 
 /**
- * Verifica se o visitante atual possui permissão de administrador
- * (via login do painel admin ou usuário com is_admin = 1).
+ * Retorna os dados e permissões do administrador autenticado na sessão, ou null.
  */
+function currentAdmin(): ?array
+{
+    if (!empty($_SESSION['admin_master'])) {
+        return [
+            'id_admin' => 0,
+            'nome' => 'Admin Master',
+            'usuario' => getenv('PETFINDER_ADMIN_USER') ?: 'admin',
+            'papel' => 'super_admin',
+            'pode_editar' => true,
+            'pode_excluir' => true,
+            'pode_gerenciar_permissoes' => true,
+            'is_master' => true,
+        ];
+    }
+
+    $adminId = (int) ($_SESSION['admin_id'] ?? 0);
+    if ($adminId <= 0) {
+        return null;
+    }
+
+    static $cachedAdmin = false;
+    if ($cachedAdmin !== false) {
+        return $cachedAdmin;
+    }
+
+    $pdo = getPDO();
+    $stmt = $pdo->prepare(
+        'SELECT id_admin, nome, usuario, email, papel, pode_editar, pode_excluir, pode_gerenciar_permissoes, ativo
+         FROM admin_usuarios
+         WHERE id_admin = :id AND ativo = 1
+         LIMIT 1'
+    );
+    $stmt->execute([':id' => $adminId]);
+    $row = $stmt->fetch();
+
+    if (!$row) {
+        unset($_SESSION['admin_id']);
+        $cachedAdmin = null;
+        return null;
+    }
+
+    $row['pode_editar'] = !empty($row['pode_editar']) || $row['papel'] === 'super_admin';
+    $row['pode_excluir'] = !empty($row['pode_excluir']) || $row['papel'] === 'super_admin';
+    $row['pode_gerenciar_permissoes'] = !empty($row['pode_gerenciar_permissoes']) || $row['papel'] === 'super_admin';
+    $row['is_master'] = false;
+
+    $cachedAdmin = $row;
+    return $row;
+}
+
 function isAdmin(): bool
 {
-    if (!empty($_SESSION['is_admin_session'])) {
-        return true;
+    return currentAdmin() !== null;
+}
+
+function adminCan(string $permission): bool
+{
+    $adm = currentAdmin();
+    if (!$adm) {
+        return false;
     }
-    $user = currentUser();
-    return $user !== null && !empty($user['is_admin']);
+    return match ($permission) {
+        'editar' => !empty($adm['pode_editar']),
+        'excluir' => !empty($adm['pode_excluir']),
+        'permissoes' => !empty($adm['pode_gerenciar_permissoes']),
+        default => false,
+    };
 }
 
 /**
- * Valida credenciais do painel administrativo via variáveis de ambiente
- * PETFINDER_ADMIN_USER (padrão: admin) e PETFINDER_ADMIN_PASS.
- * Em ambiente local (localhost/127.0.0.1), caso PETFINDER_ADMIN_PASS não esteja
- * configurada, permite "admin123" apenas para testes locais.
+ * Autentica o administrador via conta Master (variáveis de ambiente)
+ * ou via tabela `admin_usuarios`.
  */
-function verifyAdminCredentials(string $username, string $password): bool
+function authenticateAdmin(string $login, string $password): ?array
 {
+    $login = trim($login);
+    if ($login === '' || $password === '') {
+        return null;
+    }
+
+    // 1. Verifica Admin Master (PETFINDER_ADMIN_USER / PETFINDER_ADMIN_PASS)
     $expectedUser = getenv('PETFINDER_ADMIN_USER') ?: 'admin';
     $expectedPass = getenv('PETFINDER_ADMIN_PASS');
-
     if ($expectedPass === false || $expectedPass === '') {
         $host = $_SERVER['HTTP_HOST'] ?? '';
         $isLocal = str_starts_with($host, 'localhost') || str_starts_with($host, '127.0.0.1');
-        if (!$isLocal) {
-            return false;
+        if ($isLocal) {
+            $expectedPass = 'admin123';
         }
-        $expectedPass = 'admin123';
     }
 
-    return hash_equals($expectedUser, $username) && hash_equals($expectedPass, $password);
-}
+    if (is_string($expectedPass) && $expectedPass !== ''
+        && hash_equals($expectedUser, $login)
+        && hash_equals($expectedPass, $password)
+    ) {
+        session_regenerate_id(true);
+        unset($_SESSION['admin_id']);
+        $_SESSION['admin_master'] = true;
+        return currentAdmin();
+    }
 
-function loginAdmin(): void
-{
+    // 2. Verifica administradores cadastrados no banco (`admin_usuarios`)
+    $pdo = getPDO();
+    $stmt = $pdo->prepare(
+        'SELECT id_admin, nome, usuario, email, senha, ativo
+         FROM admin_usuarios
+         WHERE (usuario = :u OR email = :e)
+         LIMIT 1'
+    );
+    $stmt->execute([':u' => $login, ':e' => mb_strtolower($login, 'UTF-8')]);
+    $row = $stmt->fetch();
+
+    if (!$row || empty($row['ativo']) || !password_verify($password, $row['senha'])) {
+        return null;
+    }
+
+    if (passwordNeedsUpgrade($row['senha'])) {
+        $pdo->prepare('UPDATE admin_usuarios SET senha = :s WHERE id_admin = :id')
+            ->execute([':s' => hashPassword($password), ':id' => (int) $row['id_admin']]);
+    }
+
+    $pdo->prepare('UPDATE admin_usuarios SET ultimo_acesso = NOW() WHERE id_admin = :id')
+        ->execute([':id' => (int) $row['id_admin']]);
+
     session_regenerate_id(true);
-    $_SESSION['is_admin_session'] = true;
+    unset($_SESSION['admin_master']);
+    $_SESSION['admin_id'] = (int) $row['id_admin'];
+    return currentAdmin();
 }
 
 function logoutAdmin(): void
 {
-    unset($_SESSION['is_admin_session']);
+    unset($_SESSION['admin_master'], $_SESSION['admin_id'], $_SESSION['is_admin_session']);
 }
 
 /**

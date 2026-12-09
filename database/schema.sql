@@ -75,4 +75,19 @@ CREATE TABLE IF NOT EXISTS `comentarios` (
     ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `admin_usuarios` (
+  `id_admin` INT AUTO_INCREMENT PRIMARY KEY,
+  `nome` VARCHAR(40) NOT NULL,
+  `usuario` VARCHAR(40) NOT NULL UNIQUE,
+  `email` VARCHAR(150) NOT NULL UNIQUE,
+  `senha` VARCHAR(255) NOT NULL,
+  `papel` ENUM('super_admin', 'moderador', 'visualizador') NOT NULL DEFAULT 'moderador',
+  `pode_editar` TINYINT(1) NOT NULL DEFAULT 1,
+  `pode_excluir` TINYINT(1) NOT NULL DEFAULT 1,
+  `pode_gerenciar_permissoes` TINYINT(1) NOT NULL DEFAULT 0,
+  `ativo` TINYINT(1) NOT NULL DEFAULT 1,
+  `ultimo_acesso` DATETIME NULL DEFAULT NULL,
+  `data_cadastro` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;
