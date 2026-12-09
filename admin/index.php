@@ -701,7 +701,7 @@ $jsVer = @filemtime(__DIR__ . '/../assets/js/app.js') ?: '20261209';
               <div style="display:flex;flex-wrap:wrap;gap:12px;">
                 <?php foreach ($editingPhotos as $ep): ?>
                   <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:1px solid var(--border);border-radius:12px;">
-                    <img src="<?= e(baseUrl('foto.php?id=' . (int) $ep['id_foto'])) ?>" alt="Foto" width="90" height="90" style="width:90px;height:90px;object-fit:cover;border-radius:8px;">
+                    <img src="<?= e(baseUrl('foto.php?id=' . (int) $ep['id_foto'])) ?>" alt="Foto" width="132" height="99" style="width:132px;aspect-ratio:4/3;height:auto;object-fit:cover;border-radius:8px;">
                     <?php if (adminCan('excluir')): ?>
                       <form method="POST" action="<?= e($adminUrl) ?>" onsubmit="return confirm('Remover esta foto?');" style="margin:0;">
                         <input type="hidden" name="csrf_token" value="<?= e($csrf) ?>">

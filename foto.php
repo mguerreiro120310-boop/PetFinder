@@ -10,11 +10,15 @@ function sendFallbackSvg(): void
     http_response_code(200);
     header('Content-Type: image/svg+xml; charset=utf-8');
     header('Cache-Control: public, max-age=3600');
-    echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520">'
-        . '<rect width="800" height="520" fill="#ecfdf5"/>'
-        . '<circle cx="400" cy="220" r="78" fill="#d1fae5"/>'
-        . '<text x="400" y="236" text-anchor="middle" font-family="sans-serif" font-size="64" fill="#059669">🐾</text>'
-        . '<text x="400" y="345" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="700" fill="#047857">Foto indisponível</text>'
+    echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">'
+        . '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ecfdf5"/><stop offset="100%" stop-color="#d1fae5"/></linearGradient></defs>'
+        . '<rect width="800" height="600" fill="url(#g)"/>'
+        . '<circle cx="400" cy="260" r="96" fill="#ffffff" fill-opacity="0.72"/>'
+        . '<g transform="translate(340,200) scale(5)" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+        . '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/>'
+        . '<path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>'
+        . '</g>'
+        . '<text x="400" y="405" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="24" font-weight="700" fill="#047857">Foto indisponível</text>'
         . '</svg>';
     exit;
 }
