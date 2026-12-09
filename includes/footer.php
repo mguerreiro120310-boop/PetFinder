@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+$jsVer = @filemtime(__DIR__ . '/../assets/js/app.js') ?: '20261209';
 ?>
   <footer class="footer">
     <div class="container footer-inner">
@@ -8,12 +9,12 @@ declare(strict_types=1);
       </div>
       <div>
         Comunidade unida para reencontros seguros • <?= date('Y') ?> •
-        <a href="<?= e(baseUrl('admin.php')) ?>" style="color:var(--green-700);font-weight:600;">Painel Admin</a>
+        <a href="<?= e(baseUrl('admin.php')) ?>" style="color:var(--green-700);font-weight:600;">Área do Administrador</a>
       </div>
     </div>
   </footer>
 
-  <!-- Modal de contato protegido -->
+  <!-- Modal de contato -->
   <div id="contact-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title">
     <div class="modal-card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
@@ -24,8 +25,8 @@ declare(strict_types=1);
     </div>
   </div>
 
-  <!-- Barra de navegação mobile estilo Instagram -->
-  <nav class="mobile-bottom-nav" style="grid-template-columns: repeat(5, 1fr);" aria-label="Menu rápido">
+  <!-- Barra de navegação mobile -->
+  <nav class="mobile-bottom-nav" style="grid-template-columns: repeat(4, 1fr);" aria-label="Menu rápido">
     <a class="mobile-nav-item <?= ($currentPage ?? '') === 'index.php' ? 'active' : '' ?>" href="<?= e(baseUrl('index.php')) ?>">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
       <span>Início</span>
@@ -42,13 +43,8 @@ declare(strict_types=1);
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
       <span>Publicar</span>
     </a>
-    <a class="mobile-nav-item <?= in_array($currentPage ?? '', ['perfil.php', 'auth.php'], true) ? 'active' : '' ?>" href="<?= e(baseUrl(!empty($currentUser) ? 'perfil.php' : 'auth.php')) ?>">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      <span><?= !empty($currentUser) ? 'Perfil' : 'Entrar' ?></span>
-    </a>
   </nav>
 
-  <?php $jsVer = @filemtime(__DIR__ . '/../assets/js/app.js') ?: '20261209'; ?>
   <script src="<?= e(baseUrl('assets/js/app.js')) ?>?v=<?= e((string) $jsVer) ?>"></script>
 </body>
 </html>

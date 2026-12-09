@@ -56,16 +56,29 @@
     }
   });
 
-  // Enviar comentário em tempo real
+  // Pré-preencher nome salvo para comentários de visitantes
+  const savedCommentName = localStorage.getItem('pf_comment_name') || '';
+  if (savedCommentName) {
+    document.querySelectorAll('[data-comment-author]').forEach((el) => {
+      if (!el.value) el.value = savedCommentName;
+    });
+  }
+
+  // Enviar comentário em tempo real (sem login)
   document.addEventListener('submit', async (event) => {
     const form = event.target.closest('[data-comment-form]');
     if (!form) return;
     event.preventDefault();
 
     const pubId = Number(form.dataset.pubId);
+    const nameInput = form.querySelector('input[name="autor_nome"]');
     const input = form.querySelector('input[name="texto"]');
+    const autorNome = nameInput ? nameInput.value.trim() : '';
     const texto = input ? input.value.trim() : '';
-    if (!texto) return;
+    if (!autorNome || !texto) {
+      showToast('Informe seu nome e o comentário.');
+      return;
+    }
 
     const submitBtn = form.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
@@ -76,22 +89,20 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id_publicacao: pubId,
+          autor_nome: autorNome,
           texto,
           csrf_token: csrfToken,
         }),
       });
       const data = await res.json();
-      if (res.status === 401 && data.requiresAuth) {
-        showToast(data.error || 'Entre na sua conta para comentar.');
-        setTimeout(() => {
-          window.location.href = `${basePath}/auth.php`;
-        }, 900);
-        return;
-      }
       if (!data.ok) {
         showToast(data.error || 'Não foi possível comentar.');
         return;
       }
+
+      try {
+        localStorage.setItem('pf_comment_name', autorNome);
+      } catch (e) {}
 
       const list = document.querySelector(`#comments-list-${pubId}`);
       if (list && data.comment) {

@@ -188,9 +188,9 @@ function fetchCommentsForPublications(array $pubIds): array
             cm.id_usuario,
             cm.texto,
             cm.data_comentario,
-            u.nome AS autor_nome
+            COALESCE(NULLIF(cm.autor_nome, ''), u.nome, 'Visitante') AS autor_nome
         FROM comentarios cm
-        INNER JOIN usuarios u ON u.id_usuario = cm.id_usuario
+        LEFT JOIN usuarios u ON u.id_usuario = cm.id_usuario
         WHERE cm.id_publicacao IN ({$placeholders})
         ORDER BY cm.data_comentario ASC, cm.id ASC
     ";
@@ -207,7 +207,11 @@ function fetchCommentsForPublications(array $pubIds): array
 
 /**
  * Estatísticas gerais para a página inicial e painel admin.
- * @return array{total: int, perdidos: int, encontrados: int, com_recompensa: int, comunidade: int, comentarios: int}
+ * @return array{
+ *   total: int, perdidos: int, encontrados: int, com_recompensa: int,
+ *   comunidade: int, comentarios: int, fotos_total: int, fotos_bytes: int,
+ *   cachorros: int, gatos: int, outros: int
+ * }
  */
 function fetchPlatformStats(): array
 {
@@ -217,6 +221,10 @@ function fetchPlatformStats(): array
     $comRecompensa = (int) $pdo->query("SELECT COUNT(*) FROM publicacoes WHERE oferece_recompensa = 1 AND status = 'perdido'")->fetchColumn();
     $comunidade = (int) $pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn();
     $comentarios = (int) $pdo->query('SELECT COUNT(*) FROM comentarios')->fetchColumn();
+    $fotosRow = $pdo->query('SELECT COUNT(*) AS qtd, COALESCE(SUM(OCTET_LENGTH(dados)), 0) AS bytes FROM animal_fotos')->fetch() ?: ['qtd' => 0, 'bytes' => 0];
+    $cachorros = (int) $pdo->query("SELECT COUNT(*) FROM animais WHERE especie = 'Cachorro'")->fetchColumn();
+    $gatos = (int) $pdo->query("SELECT COUNT(*) FROM animais WHERE especie = 'Gato'")->fetchColumn();
+    $outros = (int) $pdo->query("SELECT COUNT(*) FROM animais WHERE especie = 'Outro'")->fetchColumn();
 
     return [
         'total' => $perdidos + $encontrados,
@@ -225,5 +233,10 @@ function fetchPlatformStats(): array
         'com_recompensa' => $comRecompensa,
         'comunidade' => $comunidade,
         'comentarios' => $comentarios,
+        'fotos_total' => (int) $fotosRow['qtd'],
+        'fotos_bytes' => (int) $fotosRow['bytes'],
+        'cachorros' => $cachorros,
+        'gatos' => $gatos,
+        'outros' => $outros,
     ];
 }

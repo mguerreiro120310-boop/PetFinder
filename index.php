@@ -35,11 +35,6 @@ require_once __DIR__ . '/includes/header.php';
         <a class="btn btn-orange btn-lg" href="<?= e(baseUrl('cadastrar_animal.php')) ?>">
           Publicar animal perdido
         </a>
-        <?php if (!$user): ?>
-          <a class="btn btn-outline btn-lg" href="<?= e(baseUrl('auth.php?tab=cadastro')) ?>">
-            Cadastrar-se
-          </a>
-        <?php endif; ?>
       </div>
 
       <div class="stats-row">
@@ -52,8 +47,8 @@ require_once __DIR__ . '/includes/header.php';
           <div class="stat-label">Pets encontrados</div>
         </div>
         <div class="stat-card">
-          <div class="stat-value"><?= $stats['comunidade'] ?></div>
-          <div class="stat-label">Membros ativos</div>
+          <div class="stat-value" style="color:#92400e;"><?= $stats['com_recompensa'] ?></div>
+          <div class="stat-label">Com recompensa</div>
         </div>
       </div>
     </div>

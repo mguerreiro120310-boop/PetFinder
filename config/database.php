@@ -70,7 +70,7 @@ function ensureSchemaUpgraded(PDO $pdo): void
     }
     $checked = true;
 
-    if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['pf_schema_v2'])) {
+    if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['pf_schema_v3'])) {
         return;
     }
 
@@ -120,8 +120,27 @@ function ensureSchemaUpgraded(PDO $pdo): void
             $pdo->exec('ALTER TABLE `animais` MODIFY COLUMN `id_usuario` INT NULL DEFAULT NULL');
         }
 
+        // 5. Permitir comentários sem login casual (autor_nome + id_usuario NULL)
+        $hasAutorNome = (bool) $pdo->query("
+            SELECT 1 FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'comentarios' AND COLUMN_NAME = 'autor_nome'
+            LIMIT 1
+        ")->fetchColumn();
+        if (!$hasAutorNome) {
+            $pdo->exec('ALTER TABLE `comentarios` ADD COLUMN `autor_nome` VARCHAR(40) NULL DEFAULT NULL AFTER `id_usuario`');
+        }
+
+        $cmNullable = (string) $pdo->query("
+            SELECT IS_NULLABLE FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'comentarios' AND COLUMN_NAME = 'id_usuario'
+            LIMIT 1
+        ")->fetchColumn();
+        if ($cmNullable === 'NO') {
+            $pdo->exec('ALTER TABLE `comentarios` MODIFY COLUMN `id_usuario` INT NULL DEFAULT NULL');
+        }
+
         if (session_status() === PHP_SESSION_ACTIVE) {
-            $_SESSION['pf_schema_v2'] = true;
+            $_SESSION['pf_schema_v3'] = true;
         }
     } catch (Throwable $e) {
         error_log('[PetFinder] Aviso na migração automática de schema: ' . $e->getMessage());

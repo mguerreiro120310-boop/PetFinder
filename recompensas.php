@@ -5,41 +5,40 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/posts_repo.php';
 
 $currentUser = currentUser();
+$isAdminUser = isAdmin();
 $pdo = getPDO();
 $errors = [];
 
 $activeTab = ($_GET['tab'] ?? 'listar') === 'oferecer' ? 'oferecer' : 'listar';
 
-// Processa oferta/atualização/remoção de recompensa por um tutor logado
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $user = requireLogin('auth.php?tab=login');
+// Somente o admin pode atualizar/remover recompensa de publicações já criadas por aqui
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isAdminUser) {
     $activeTab = 'oferecer';
-
     if (!verifyCsrf($_POST['csrf_token'] ?? null)) {
         $errors[] = 'Sessão inválida. Recarregue a página e tente novamente.';
     } else {
         $action = $_POST['action'] ?? 'save_reward';
         $pubId = (int) ($_POST['id_publicacao'] ?? 0);
 
-        $ownerStmt = $pdo->prepare(
-            'SELECT p.id_publicacao, p.status, a.nome AS animal_nome
+        $pubStmt = $pdo->prepare(
+            'SELECT p.id_publicacao, a.nome AS animal_nome
              FROM publicacoes p
              INNER JOIN animais a ON a.id_animal = p.id_animal
-             WHERE p.id_publicacao = :pid AND a.id_usuario = :uid
+             WHERE p.id_publicacao = :pid
              LIMIT 1'
         );
-        $ownerStmt->execute([':pid' => $pubId, ':uid' => (int) $user['id_usuario']]);
-        $ownedPub = $ownerStmt->fetch();
+        $pubStmt->execute([':pid' => $pubId]);
+        $targetPub = $pubStmt->fetch();
 
-        if (!$ownedPub) {
-            $errors[] = 'Selecione uma publicação válida de sua autoria.';
+        if (!$targetPub) {
+            $errors[] = 'Selecione uma publicação válida.';
         } elseif ($action === 'remove_reward') {
             $pdo->prepare(
                 'UPDATE publicacoes
                  SET oferece_recompensa = 0, recompensa_valor = NULL, recompensa_detalhes = NULL
                  WHERE id_publicacao = :pid'
             )->execute([':pid' => $pubId]);
-            setFlash('success', "Recompensa removida da publicação de {$ownedPub['animal_nome']}.");
+            setFlash('success', "Recompensa removida da publicação de {$targetPub['animal_nome']}.");
             header('Location: ' . baseUrl('recompensas.php?tab=oferecer'));
             exit;
         } else {
@@ -63,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ':detalhes' => $detalhes !== '' ? $detalhes : null,
                     ':pid' => $pubId,
                 ]);
-                setFlash('success', "Recompensa de {$valor} publicada para {$ownedPub['animal_nome']}!");
+                setFlash('success', "Recompensa de {$valor} atualizada para {$targetPub['animal_nome']}!");
                 header('Location: ' . baseUrl('recompensas.php?tab=listar'));
                 exit;
             }
@@ -80,10 +79,10 @@ $rewardPosts = fetchPublications([
     'status' => 'perdido',
     'apenas_recompensa' => true,
     'ordem' => 'recentes',
-], $currentUser ? (int) $currentUser['id_usuario'] : null);
+]);
 
-$myLostPosts = $currentUser
-    ? fetchPublications(['user_id' => (int) $currentUser['id_usuario'], 'status' => 'perdido'], (int) $currentUser['id_usuario'])
+$allLostPosts = $isAdminUser
+    ? fetchPublications(['status' => 'perdido', 'ordem' => 'recentes'])
     : [];
 
 $currentPage = 'recompensas.php';
@@ -97,7 +96,7 @@ require_once __DIR__ . '/includes/header.php';
       <span class="badge badge-reward">Gratificação por reencontro</span>
       <h1 style="margin:8px 0 4px;font-size:1.65rem;">Recompensas PetFinder</h1>
       <p style="margin:0;color:var(--text-muted);font-size:0.92rem;">
-        Veja animais perdidos com recompensa ou ofereça uma gratificação para quem encontrar o seu pet.
+        Veja animais perdidos com recompensa ou publique um alerta oferecendo gratificação sem precisar de conta.
       </p>
     </div>
   </div>
@@ -137,11 +136,9 @@ require_once __DIR__ . '/includes/header.php';
       <div class="empty-state">
         <h2 style="margin:0 0 8px;font-size:1.2rem;">Nenhum animal perdido com recompensa no momento</h2>
         <p style="margin:0 0 16px;color:var(--text-muted);">
-          Você pode oferecer uma recompensa para um animal já cadastrado na aba ao lado.
+          Publique um alerta de animal perdido e ative a opção de recompensa direto no formulário.
         </p>
-        <button type="button" class="btn btn-orange" onclick="document.querySelector('[data-reward-tab=\'oferecer\']').click()">
-          Oferecer recompensa
-        </button>
+        <a class="btn btn-orange" href="<?= e(baseUrl('cadastrar_animal.php')) ?>">Publicar animal com recompensa</a>
       </div>
     <?php else: ?>
       <div class="feed-stream">
@@ -152,18 +149,15 @@ require_once __DIR__ . '/includes/header.php';
     <?php endif; ?>
   </section>
 
-  <!-- Aba 2: Oferecer recompensa para um pet perdido -->
+  <!-- Aba 2: Oferecer recompensa -->
   <section id="tab-reward-oferecer" style="<?= $activeTab === 'oferecer' ? '' : 'display:none;' ?>">
-    <?php if (!$currentUser): ?>
+    <?php if (!$isAdminUser): ?>
       <div class="card" style="text-align:center;padding:34px 22px;">
-        <h2 style="margin:0 0 8px;font-size:1.25rem;">Entre na sua conta para oferecer recompensa</h2>
+        <h2 style="margin:0 0 8px;font-size:1.25rem;">Ofereça recompensa direto ao publicar</h2>
         <p style="margin:0 0 18px;color:var(--text-muted);">
-          Você poderá selecionar um animal perdido já cadastrado ou publicar um novo alerta já com recompensa.
+          Não precisa criar conta! Basta abrir o formulário de publicação, preencher os dados e fotos do pet e marcar a opção <strong>Oferecer recompensa</strong>.
         </p>
-        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-          <a class="btn btn-primary" href="<?= e(baseUrl('auth.php?tab=login')) ?>">Entrar</a>
-          <a class="btn btn-outline" href="<?= e(baseUrl('auth.php?tab=cadastro')) ?>">Criar conta</a>
-        </div>
+        <a class="btn btn-orange btn-lg" href="<?= e(baseUrl('cadastrar_animal.php')) ?>">Publicar animal perdido com recompensa</a>
       </div>
     <?php else: ?>
       <?php if ($errors): ?>
@@ -174,21 +168,15 @@ require_once __DIR__ . '/includes/header.php';
         </div>
       <?php endif; ?>
 
-      <?php if (empty($myLostPosts)): ?>
-        <div class="card" style="text-align:center;padding:32px 22px;">
-          <h2 style="margin:0 0 8px;font-size:1.2rem;">Você ainda não tem animais perdidos publicados</h2>
-          <p style="margin:0 0 18px;color:var(--text-muted);">
-            Cadastre seu animal perdido e já defina o valor da recompensa diretamente no formulário.
-          </p>
-          <a class="btn btn-orange" href="<?= e(baseUrl('cadastrar_animal.php')) ?>">Cadastrar animal com recompensa</a>
-        </div>
-      <?php else: ?>
-        <div class="card">
-          <h2 style="margin:0 0 6px;font-size:1.2rem;">Definir ou atualizar recompensa</h2>
-          <p style="margin:0 0 18px;color:var(--text-muted);font-size:0.9rem;">
-            Escolha um dos seus animais perdidos abaixo para oferecer uma recompensa a quem ajudar a encontrá-lo.
-          </p>
+      <div class="card">
+        <h2 style="margin:0 0 6px;font-size:1.2rem;">Gerenciar recompensa (Admin)</h2>
+        <p style="margin:0 0 18px;color:var(--text-muted);font-size:0.9rem;">
+          Como administrador, você pode adicionar, editar ou remover a recompensa de qualquer alerta ativo.
+        </p>
 
+        <?php if (empty($allLostPosts)): ?>
+          <p style="color:var(--text-muted);margin:0;">Nenhum alerta perdido ativo no momento.</p>
+        <?php else: ?>
           <form class="form-grid" method="POST" action="<?= e(baseUrl('recompensas.php?tab=oferecer')) ?>">
             <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
             <input type="hidden" name="action" value="save_reward">
@@ -196,21 +184,21 @@ require_once __DIR__ . '/includes/header.php';
             <div class="form-group">
               <label class="form-label" for="reward-pub-select">Animal perdido *</label>
               <select class="form-control" id="reward-pub-select" name="id_publicacao" required>
-                <?php foreach ($myLostPosts as $mp): ?>
+                <?php foreach ($allLostPosts as $mp): ?>
                   <option
                     value="<?= (int) $mp['id_publicacao'] ?>"
                     data-valor="<?= e($mp['recompensa_valor'] ?? '') ?>"
                     data-detalhes="<?= e($mp['recompensa_detalhes'] ?? '') ?>"
                   >
-                    <?= e($mp['animal_nome']) ?> (<?= e($mp['localizacao']) ?>)
-                    <?= $mp['oferece_recompensa'] ? ' — Atual: ' . e($mp['recompensa_valor']) : '' ?>
+                    #<?= (int) $mp['id_publicacao'] ?> — <?= e($mp['animal_nome']) ?> (<?= e($mp['localizacao']) ?>)
+                    <?= $mp['oferece_recompensa'] ? ' • Atual: ' . e($mp['recompensa_valor']) : '' ?>
                   </option>
                 <?php endforeach; ?>
               </select>
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="reward-valor">Valor ou tipo da recompensa * <span style="font-weight:500;color:var(--text-muted);">(máx. <?= PF_LIMITS['reward_value_max'] ?> car.)</span></label>
+              <label class="form-label" for="reward-valor">Valor ou tipo da recompensa *</label>
               <input
                 class="form-control"
                 id="reward-valor"
@@ -218,8 +206,8 @@ require_once __DIR__ . '/includes/header.php';
                 name="recompensa_valor"
                 minlength="<?= PF_LIMITS['reward_value_min'] ?>"
                 maxlength="<?= PF_LIMITS['reward_value_max'] ?>"
-                value="<?= e($myLostPosts[0]['recompensa_valor'] ?? '') ?>"
-                placeholder="Ex.: R$ 300,00 ou Gratificação a combinar"
+                value="<?= e($allLostPosts[0]['recompensa_valor'] ?? '') ?>"
+                placeholder="Ex.: R$ 300,00 ou A combinar"
                 required
               >
             </div>
@@ -234,43 +222,17 @@ require_once __DIR__ . '/includes/header.php';
                 id="reward-detalhes"
                 name="recompensa_detalhes"
                 maxlength="<?= PF_LIMITS['reward_details_max'] ?>"
-                placeholder="Ex.: Pagamento via PIX ou dinheiro no ato da entrega segura do animal."
-              ><?= e($myLostPosts[0]['recompensa_detalhes'] ?? '') ?></textarea>
+                placeholder="Ex.: Pagamento na entrega segura do animal."
+              ><?= e($allLostPosts[0]['recompensa_detalhes'] ?? '') ?></textarea>
             </div>
 
             <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
-              <button type="submit" class="btn btn-orange btn-lg">Salvar oferta de recompensa</button>
-              <a class="btn btn-outline" href="<?= e(baseUrl('cadastrar_animal.php')) ?>">+ Novo animal perdido</a>
+              <button type="submit" class="btn btn-orange btn-lg">Salvar recompensa</button>
+              <a class="btn btn-outline" href="<?= e(baseUrl('admin.php')) ?>">Voltar ao Painel Admin</a>
             </div>
           </form>
-
-          <?php
-          $withReward = array_filter($myLostPosts, static fn (array $p): bool => (bool) $p['oferece_recompensa']);
-          if ($withReward):
-          ?>
-            <hr style="border:none;border-top:1px solid var(--border);margin:22px 0;">
-            <h3 style="margin:0 0 12px;font-size:1rem;">Suas recompensas ativas</h3>
-            <div style="display:flex;flex-direction:column;gap:10px;">
-              <?php foreach ($withReward as $wr): ?>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #fde68a;background:#fffbeb;border-radius:12px;">
-                  <div>
-                    <strong><?= e($wr['animal_nome']) ?></strong> — <span style="color:#92400e;font-weight:700;"><?= e($wr['recompensa_valor']) ?></span>
-                    <?php if (!empty($wr['recompensa_detalhes'])): ?>
-                      <div style="font-size:0.82rem;color:#78350f;"><?= e($wr['recompensa_detalhes']) ?></div>
-                    <?php endif; ?>
-                  </div>
-                  <form method="POST" action="<?= e(baseUrl('recompensas.php?tab=oferecer')) ?>" style="margin:0;">
-                    <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
-                    <input type="hidden" name="action" value="remove_reward">
-                    <input type="hidden" name="id_publicacao" value="<?= (int) $wr['id_publicacao'] ?>">
-                    <button type="submit" class="btn btn-danger-outline btn-sm">Remover</button>
-                  </form>
-                </div>
-              <?php endforeach; ?>
-            </div>
-          <?php endif; ?>
-        </div>
-      <?php endif; ?>
+        <?php endif; ?>
+      </div>
     <?php endif; ?>
   </section>
 </main>

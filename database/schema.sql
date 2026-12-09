@@ -62,13 +62,14 @@ CREATE TABLE IF NOT EXISTS `publicacoes` (
 
 CREATE TABLE IF NOT EXISTS `comentarios` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `id_usuario` INT NOT NULL,
+  `id_usuario` INT NULL DEFAULT NULL,
+  `autor_nome` VARCHAR(40) NULL DEFAULT NULL,
   `id_publicacao` INT NOT NULL,
   `texto` TEXT NOT NULL,
   `data_comentario` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT `fk_comentarios_usuario`
     FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`)
-    ON DELETE CASCADE,
+    ON DELETE SET NULL,
   CONSTRAINT `fk_comentarios_publicacao`
     FOREIGN KEY (`id_publicacao`) REFERENCES `publicacoes` (`id_publicacao`)
     ON DELETE CASCADE

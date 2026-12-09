@@ -111,7 +111,7 @@ $fotoCount = count($fotos);
       <span><strong>Desapareceu em:</strong> <?= e(formatDateBr($pub['data_desaparecimento'])) ?></span>
       <span>
         <strong>Contato:</strong>
-        <?= ($currentUser || isAdmin()) ? e($pub['contato']) : e(maskPhone($pub['contato'])) . ' (entre para ver)' ?>
+        <?= isAdmin() ? e($pub['contato']) : e(maskPhone($pub['contato'])) . ' (clique em "Tenho informações")' ?>
       </span>
     </div>
 
@@ -158,18 +158,31 @@ $fotoCount = count($fotos);
       <?php endif; ?>
     </div>
 
-    <form class="comment-form" data-comment-form data-pub-id="<?= $pubId ?>">
+    <form class="comment-form comment-form-guest" data-comment-form data-pub-id="<?= $pubId ?>">
       <input
-        id="comment-input-<?= $pubId ?>"
-        class="form-control"
+        class="form-control comment-name-input"
         type="text"
-        name="texto"
-        minlength="<?= PF_LIMITS['comment_min'] ?>"
-        maxlength="<?= PF_LIMITS['comment_max'] ?>"
-        placeholder="<?= $currentUser ? 'Escreva uma pista ou mensagem de apoio...' : 'Entre na sua conta para comentar...' ?>"
+        name="autor_nome"
+        data-comment-author
+        minlength="<?= PF_LIMITS['user_name_min'] ?>"
+        maxlength="<?= PF_LIMITS['user_name_max'] ?>"
+        value="<?= isAdmin() ? 'Administrador' : '' ?>"
+        placeholder="Seu nome"
         required
       >
-      <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+      <div class="comment-input-row">
+        <input
+          id="comment-input-<?= $pubId ?>"
+          class="form-control"
+          type="text"
+          name="texto"
+          minlength="<?= PF_LIMITS['comment_min'] ?>"
+          maxlength="<?= PF_LIMITS['comment_max'] ?>"
+          placeholder="Escreva uma pista ou mensagem de apoio..."
+          required
+        >
+        <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+      </div>
     </form>
   </section>
 </article>

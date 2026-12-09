@@ -7,15 +7,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     jsonResponse(['ok' => false, 'error' => 'Método não permitido.'], 405);
 }
 
-$user = currentUser();
-if (!$user && !isAdmin()) {
-    jsonResponse([
-        'ok' => false,
-        'requiresAuth' => true,
-        'error' => 'Por segurança e privacidade dos tutores, entre na sua conta para visualizar o telefone completo.',
-    ], 401);
-}
-
 $pubId = (int) ($_GET['id'] ?? 0);
 if ($pubId <= 0) {
     jsonResponse(['ok' => false, 'error' => 'Publicação inválida.'], 400);

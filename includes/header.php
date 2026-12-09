@@ -4,11 +4,13 @@ declare(strict_types=1);
 require_once __DIR__ . '/auth.php';
 
 $currentUser = currentUser();
+$isAdminNav = isAdmin();
 $currentPage = $currentPage ?? basename($_SERVER['SCRIPT_NAME'] ?? 'index.php');
 $pageTitle = $pageTitle ?? 'PetFinder — Encontre seu melhor amigo';
 $flashes = getFlashes();
 $base = rtrim(baseUrl(''), '/');
 $csrf = csrfToken();
+$cssVer = @filemtime(__DIR__ . '/../assets/css/style.css') ?: '20261209';
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -21,7 +23,6 @@ $csrf = csrfToken();
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <?php $cssVer = @filemtime(__DIR__ . '/../assets/css/style.css') ?: '20261209'; ?>
   <link rel="stylesheet" href="<?= e(baseUrl('assets/css/style.css')) ?>?v=<?= e((string) $cssVer) ?>">
 </head>
 <body>
@@ -41,24 +42,17 @@ $csrf = csrfToken();
         <a class="nav-link <?= $currentPage === 'feed.php' ? 'active' : '' ?>" href="<?= e(baseUrl('feed.php')) ?>">Feed</a>
         <a class="nav-link <?= $currentPage === 'recompensas.php' ? 'active' : '' ?>" href="<?= e(baseUrl('recompensas.php')) ?>">Recompensas</a>
         <a class="nav-link <?= $currentPage === 'cadastrar_animal.php' ? 'active' : '' ?>" href="<?= e(baseUrl('cadastrar_animal.php')) ?>">Reportar Perdido</a>
-        <?php if ($currentUser): ?>
-          <a class="nav-link <?= $currentPage === 'perfil.php' ? 'active' : '' ?>" href="<?= e(baseUrl('perfil.php')) ?>">Meu Perfil</a>
-        <?php endif; ?>
-        <?php if (isAdmin()): ?>
+        <?php if ($isAdminNav): ?>
           <a class="nav-link <?= $currentPage === 'admin.php' ? 'active' : '' ?>" href="<?= e(baseUrl('admin.php')) ?>">Admin</a>
         <?php endif; ?>
       </nav>
 
       <div class="nav-actions">
-        <?php if ($currentUser): ?>
-          <a class="nav-user-pill" href="<?= e(baseUrl('perfil.php')) ?>" title="Ver perfil">
-            <span class="avatar avatar-sm"><?= e(initials($currentUser['nome'])) ?></span>
-            <span><?= e(explode(' ', $currentUser['nome'])[0]) ?></span>
-          </a>
-          <a class="btn btn-outline btn-sm" href="<?= e(baseUrl('logout.php')) ?>">Sair</a>
+        <?php if ($isAdminNav): ?>
+          <a class="btn btn-primary btn-sm" href="<?= e(baseUrl('admin.php')) ?>">Painel Admin</a>
+          <a class="btn btn-outline btn-sm" href="<?= e(baseUrl('admin.php?logout=1')) ?>">Sair</a>
         <?php else: ?>
-          <a class="btn btn-outline btn-sm" href="<?= e(baseUrl('auth.php?tab=login')) ?>">Entrar</a>
-          <a class="btn btn-primary btn-sm" href="<?= e(baseUrl('auth.php?tab=cadastro')) ?>">Cadastrar-se</a>
+          <a class="btn btn-orange btn-sm" href="<?= e(baseUrl('cadastrar_animal.php')) ?>">+ Reportar Perdido</a>
         <?php endif; ?>
       </div>
     </div>
