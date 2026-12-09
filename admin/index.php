@@ -534,7 +534,7 @@ $jsVer = @filemtime(__DIR__ . '/../assets/js/app.js') ?: '20261209';
         </span>
         <div>
           <div style="font-weight:800;font-size:1rem;color:#fff;line-height:1.1;">PetFinder Admin</div>
-          <div style="font-size:0.75rem;color:#a7f3d0;">
+          <div style="font-size:0.75rem;color:#fef08a;">
             <?= e($admin['nome']) ?> • <?= e($papelLabels[$admin['papel']] ?? $admin['papel']) ?>
           </div>
         </div>
