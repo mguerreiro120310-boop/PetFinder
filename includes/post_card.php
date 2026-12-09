@@ -33,13 +33,15 @@ $fotoCount = count($fotos);
 
   <div class="post-media" <?= $fotoCount > 1 ? 'data-carousel' : '' ?>>
     <?php foreach ($fotos as $idx => $fotoUrl): ?>
-      <img
-        src="<?= e($fotoUrl) ?>"
-        alt="Foto <?= $idx + 1 ?> de <?= e($pub['animal_nome']) ?> (<?= e($pub['especie']) ?>)"
-        loading="lazy"
-        class="carousel-slide <?= $idx === 0 ? 'active' : '' ?>"
-        data-carousel-slide="<?= $idx ?>"
-      >
+      <div class="carousel-slide pet-photo-frame <?= $idx === 0 ? 'active' : '' ?>" data-carousel-slide="<?= $idx ?>">
+        <img class="pet-photo-bg" src="<?= e($fotoUrl) ?>" alt="" aria-hidden="true" loading="lazy">
+        <img
+          class="pet-photo-fg"
+          src="<?= e($fotoUrl) ?>"
+          alt="Foto <?= $idx + 1 ?> de <?= e($pub['animal_nome']) ?> (<?= e($pub['especie']) ?>)"
+          loading="lazy"
+        >
+      </div>
     <?php endforeach; ?>
 
     <?php if ($fotoCount > 1): ?>

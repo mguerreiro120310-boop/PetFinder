@@ -68,7 +68,10 @@ require_once __DIR__ . '/includes/header.php';
     <div>
       <?php if ($featuredPost): ?>
         <div class="hero-showcase">
-          <img src="<?= e($featuredPost['foto_url']) ?>" alt="Destaque: <?= e($featuredPost['animal_nome']) ?>">
+          <div class="pet-photo-frame hero-showcase-frame">
+            <img class="pet-photo-bg" src="<?= e($featuredPost['foto_url']) ?>" alt="" aria-hidden="true">
+            <img class="pet-photo-fg" src="<?= e($featuredPost['foto_url']) ?>" alt="Destaque: <?= e($featuredPost['animal_nome']) ?>">
+          </div>
           <div class="hero-showcase-meta">
             <div>
               <div style="font-weight:800;font-size:1.05rem;">
@@ -146,8 +149,9 @@ require_once __DIR__ . '/includes/header.php';
       <div class="preview-grid">
         <?php foreach ($recentPosts as $post): ?>
           <article class="preview-card">
-            <div class="preview-card-img">
-              <img src="<?= e($post['foto_url']) ?>" alt="<?= e($post['animal_nome']) ?>" loading="lazy">
+            <div class="preview-card-img pet-photo-frame">
+              <img class="pet-photo-bg" src="<?= e($post['foto_url']) ?>" alt="" aria-hidden="true" loading="lazy">
+              <img class="pet-photo-fg" src="<?= e($post['foto_url']) ?>" alt="<?= e($post['animal_nome']) ?>" loading="lazy">
               <?php if ($post['status'] === 'encontrado'): ?>
                 <span class="badge badge-found"><span class="badge-dot"></span>Encontrado</span>
               <?php else: ?>
