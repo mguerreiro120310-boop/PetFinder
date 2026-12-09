@@ -22,41 +22,26 @@
     return div.innerHTML;
   }
 
-  // Curtir publicação
-  document.addEventListener('click', async (event) => {
-    const likeBtn = event.target.closest('[data-like-btn]');
-    if (!likeBtn) return;
+  // Carrossel de fotos (até 3 fotos por animal)
+  document.querySelectorAll('[data-carousel]').forEach((carousel) => {
+    const slides = Array.from(carousel.querySelectorAll('[data-carousel-slide]'));
+    const dots = Array.from(carousel.querySelectorAll('[data-carousel-dot]'));
+    const counter = carousel.querySelector('[data-carousel-counter]');
+    if (slides.length <= 1) return;
 
-    const pubId = Number(likeBtn.dataset.pubId);
-    if (!pubId) return;
+    let current = 0;
+    const render = (nextIndex) => {
+      current = (nextIndex + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      dots.forEach((d, i) => d.classList.toggle('active', i === current));
+      if (counter) {
+        counter.textContent = `${current + 1} / ${slides.length}`;
+      }
+    };
 
-    try {
-      const res = await fetch(`${basePath}/api/like.php`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id_publicacao: pubId, csrf_token: csrfToken }),
-      });
-      const data = await res.json();
-      if (res.status === 401 && data.requiresAuth) {
-        showToast(data.error || 'Entre na sua conta para curtir.');
-        setTimeout(() => {
-          window.location.href = `${basePath}/auth.php`;
-        }, 900);
-        return;
-      }
-      if (!data.ok) {
-        showToast(data.error || 'Erro ao curtir.');
-        return;
-      }
-
-      likeBtn.classList.toggle('liked', Boolean(data.liked));
-      const countEl = likeBtn.querySelector('[data-like-count]');
-      if (countEl) {
-        countEl.textContent = String(data.total);
-      }
-    } catch (err) {
-      showToast('Falha de conexão ao curtir.');
-    }
+    carousel.querySelector('[data-carousel-prev]')?.addEventListener('click', () => render(current - 1));
+    carousel.querySelector('[data-carousel-next]')?.addEventListener('click', () => render(current + 1));
+    dots.forEach((dot, i) => dot.addEventListener('click', () => render(i)));
   });
 
   // Focar campo de comentário
@@ -160,7 +145,7 @@
         });
         return;
       } catch (e) {
-        // Fallback para copiar link se o usuário cancelar ou não suportar
+        // Fallback para copiar link
       }
     }
 
@@ -267,21 +252,41 @@
     }
   });
 
-  // Preview de foto no formulário de cadastro de animal
-  const photoInput = document.getElementById('pet-photo-input');
-  const photoPreview = document.getElementById('pet-photo-preview');
-  const photoHint = document.getElementById('pet-photo-hint');
-  if (photoInput && photoPreview) {
-    photoInput.addEventListener('change', () => {
-      const file = photoInput.files && photoInput.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        photoPreview.src = String(ev.target?.result || '');
-        photoPreview.style.display = 'block';
-        if (photoHint) photoHint.textContent = `Arquivo selecionado: ${file.name}`;
-      };
-      reader.readAsDataURL(file);
+  // Preview de até 3 fotos no formulário de cadastro de animal
+  const photosInput = document.getElementById('pet-photos-input');
+  const photosPreview = document.getElementById('pet-photos-preview');
+  const photosHint = document.getElementById('pet-photos-hint');
+  const photosCount = document.getElementById('pet-photos-count');
+  if (photosInput && photosPreview) {
+    photosInput.addEventListener('change', () => {
+      const files = Array.from(photosInput.files || []);
+      if (files.length > 3) {
+        showToast('Selecione no máximo 3 fotos por animal.');
+        photosInput.value = '';
+        photosPreview.innerHTML = '';
+        if (photosCount) photosCount.textContent = '0 / 3 fotos';
+        if (photosHint) photosHint.textContent = 'Você selecionou mais de 3 arquivos. Escolha até 3 fotos.';
+        return;
+      }
+
+      photosPreview.innerHTML = '';
+      if (photosCount) photosCount.textContent = `${files.length} / 3 fotos`;
+      if (photosHint) {
+        photosHint.textContent = files.length
+          ? `${files.length} foto(s) pronta(s) para envio`
+          : 'JPG, PNG ou WEBP até 5 MB cada (você pode selecionar até 3 imagens)';
+      }
+
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = document.createElement('img');
+          img.src = String(ev.target?.result || '');
+          img.alt = file.name;
+          photosPreview.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+      });
     });
   }
 

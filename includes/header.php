@@ -43,6 +43,9 @@ $csrf = csrfToken();
         <?php if ($currentUser): ?>
           <a class="nav-link <?= $currentPage === 'perfil.php' ? 'active' : '' ?>" href="<?= e(baseUrl('perfil.php')) ?>">Meu Perfil</a>
         <?php endif; ?>
+        <?php if (isAdmin()): ?>
+          <a class="nav-link <?= $currentPage === 'admin.php' ? 'active' : '' ?>" href="<?= e(baseUrl('admin.php')) ?>">Admin</a>
+        <?php endif; ?>
       </nav>
 
       <div class="nav-actions">

@@ -8,7 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 }
 
 $user = currentUser();
-if (!$user) {
+if (!$user && !isAdmin()) {
     jsonResponse([
         'ok' => false,
         'requiresAuth' => true,
@@ -23,12 +23,17 @@ if ($pubId <= 0) {
 
 $pdo = getPDO();
 $stmt = $pdo->prepare(
-    'SELECT p.contato, p.localizacao, p.status, a.nome AS animal_nome, u.nome AS tutor_nome
+    "SELECT
+        p.contato,
+        p.localizacao,
+        p.status,
+        a.nome AS animal_nome,
+        COALESCE(NULLIF(p.tutor_nome, ''), u.nome, 'Responsável') AS tutor_nome
      FROM publicacoes p
      INNER JOIN animais a ON a.id_animal = p.id_animal
-     INNER JOIN usuarios u ON u.id_usuario = a.id_usuario
+     LEFT JOIN usuarios u ON u.id_usuario = a.id_usuario
      WHERE p.id_publicacao = :pid
-     LIMIT 1'
+     LIMIT 1"
 );
 $stmt->execute([':pid' => $pubId]);
 $row = $stmt->fetch();

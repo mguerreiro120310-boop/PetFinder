@@ -168,7 +168,7 @@ require_once __DIR__ . '/includes/header.php';
         <?php foreach ($myPosts as $pub): ?>
           <?php $isFound = $pub['status'] === 'encontrado'; ?>
           <div class="profile-pet-item">
-            <img class="profile-pet-thumb" src="<?= e(baseUrl($pub['foto'])) ?>" alt="<?= e($pub['animal_nome']) ?>">
+            <img class="profile-pet-thumb" src="<?= e($pub['foto_url']) ?>" alt="<?= e($pub['animal_nome']) ?>">
             <div style="flex:1;min-width:0;">
               <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
                 <strong style="font-size:1.12rem;"><?= e($pub['animal_nome']) ?></strong>

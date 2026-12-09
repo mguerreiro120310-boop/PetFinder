@@ -143,3 +143,69 @@ function baseUrl(string $path = ''): string
     $cleanPath = ltrim($path, '/');
     return $cleanPath === '' ? ($base ?: '/') : "{$base}/{$cleanPath}";
 }
+
+/**
+ * Redimensiona e comprime imagem (quando GD está disponível) para ocupar
+ * pouco espaço no banco de dados (ideal para Filess.io / Render).
+ *
+ * @return array{mime: string, data: string}
+ */
+function compressImageForDb(string $tmpPath, string $mime, int $maxDim = 1100, int $quality = 78): array
+{
+    $raw = (string) file_get_contents($tmpPath);
+    if ($raw === '' || !function_exists('imagecreatefromstring')) {
+        return ['mime' => $mime, 'data' => $raw];
+    }
+
+    $img = @imagecreatefromstring($raw);
+    if ($img === false) {
+        return ['mime' => $mime, 'data' => $raw];
+    }
+
+    $w = imagesx($img);
+    $h = imagesy($img);
+    $target = $img;
+
+    if ($w > $maxDim || $h > $maxDim) {
+        $ratio = min($maxDim / $w, $maxDim / $h);
+        $nw = max(1, (int) round($w * $ratio));
+        $nh = max(1, (int) round($h * $ratio));
+        $resized = imagecreatetruecolor($nw, $nh);
+        $white = imagecolorallocate($resized, 255, 255, 255);
+        imagefilledrectangle($resized, 0, 0, $nw, $nh, $white);
+        imagecopyresampled($resized, $img, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        imagedestroy($img);
+        $target = $resized;
+    }
+
+    ob_start();
+    imagejpeg($target, null, $quality);
+    $jpeg = (string) ob_get_clean();
+    imagedestroy($target);
+
+    if ($jpeg !== '' && strlen($jpeg) < strlen($raw)) {
+        return ['mime' => 'image/jpeg', 'data' => $jpeg];
+    }
+
+    return ['mime' => $mime, 'data' => $raw];
+}
+
+/**
+ * Resolve o caminho de uma foto (do banco via foto.php?id=... ou arquivo local existente).
+ * Caso o arquivo legado não exista no disco (ex.: Render sem disco), usa fallback seguro.
+ */
+function resolvePhotoUrl(?string $photoPath): string
+{
+    $photoPath = trim((string) $photoPath);
+    if ($photoPath === '') {
+        return baseUrl('foto.php?id=0');
+    }
+    if (str_starts_with($photoPath, 'foto.php')) {
+        return baseUrl($photoPath);
+    }
+    $localFile = dirname(__DIR__) . '/' . ltrim($photoPath, '/');
+    if (is_file($localFile)) {
+        return baseUrl($photoPath);
+    }
+    return baseUrl('foto.php?id=0');
+}

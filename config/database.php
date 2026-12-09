@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Configuração de conexão com o banco MySQL (Filess.io).
+ * Configuração de conexão com o banco MySQL (Filess.io / XAMPP).
  * A senha NÃO fica no código: defina PETFINDER_DB_PASS no Render
  * (ou no ambiente local). As demais variáveis PETFINDER_DB_* podem
  * sobrescrever os valores padrão abaixo.
@@ -46,6 +46,7 @@ function getPDO(): PDO
                 DB_NAME
             );
             $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
+            ensureSchemaUpgraded($pdo);
             return $pdo;
         } catch (PDOException $e) {
             $lastException = $e;
@@ -55,4 +56,74 @@ function getPDO(): PDO
     // Detalhes vão apenas para o log do servidor (não aparecem para o visitante).
     error_log('[PetFinder] Falha na conexão com o banco: ' . ($lastException ? $lastException->getMessage() : 'erro desconhecido'));
     throw new RuntimeException('Não foi possível conectar ao banco de dados.');
+}
+
+/**
+ * Garante de forma idempotente que bancos já existentes (ex.: Filess.io ou XAMPP)
+ * recebam as colunas e tabelas da atualização (fotos no banco, publicação sem login e admin).
+ */
+function ensureSchemaUpgraded(PDO $pdo): void
+{
+    static $checked = false;
+    if ($checked) {
+        return;
+    }
+    $checked = true;
+
+    if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['pf_schema_v2'])) {
+        return;
+    }
+
+    try {
+        // 1. Tabela de fotos no banco (até 3 fotos por animal, persistem no Render)
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS `animal_fotos` (
+              `id_foto` INT AUTO_INCREMENT PRIMARY KEY,
+              `id_animal` INT NOT NULL,
+              `ordem` TINYINT NOT NULL DEFAULT 1,
+              `mime_type` VARCHAR(50) NOT NULL,
+              `dados` MEDIUMBLOB NOT NULL,
+              `data_upload` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              CONSTRAINT `fk_animal_fotos_animal`
+                FOREIGN KEY (`id_animal`) REFERENCES `animais` (`id_animal`)
+                ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        ");
+
+        // 2. Coluna is_admin em usuarios
+        $hasIsAdmin = (bool) $pdo->query("
+            SELECT 1 FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usuarios' AND COLUMN_NAME = 'is_admin'
+            LIMIT 1
+        ")->fetchColumn();
+        if (!$hasIsAdmin) {
+            $pdo->exec('ALTER TABLE `usuarios` ADD COLUMN `is_admin` TINYINT(1) NOT NULL DEFAULT 0 AFTER `telefone`');
+        }
+
+        // 3. Coluna tutor_nome em publicacoes (para publicações sem login)
+        $hasTutorNome = (bool) $pdo->query("
+            SELECT 1 FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'publicacoes' AND COLUMN_NAME = 'tutor_nome'
+            LIMIT 1
+        ")->fetchColumn();
+        if (!$hasTutorNome) {
+            $pdo->exec('ALTER TABLE `publicacoes` ADD COLUMN `tutor_nome` VARCHAR(40) NULL DEFAULT NULL AFTER `id_animal`');
+        }
+
+        // 4. Permitir animais.id_usuario NULL (publicação sem conta)
+        $nullable = (string) $pdo->query("
+            SELECT IS_NULLABLE FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'animais' AND COLUMN_NAME = 'id_usuario'
+            LIMIT 1
+        ")->fetchColumn();
+        if ($nullable === 'NO') {
+            $pdo->exec('ALTER TABLE `animais` MODIFY COLUMN `id_usuario` INT NULL DEFAULT NULL');
+        }
+
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $_SESSION['pf_schema_v2'] = true;
+        }
+    } catch (Throwable $e) {
+        error_log('[PetFinder] Aviso na migração automática de schema: ' . $e->getMessage());
+    }
 }

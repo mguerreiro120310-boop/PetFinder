@@ -2,12 +2,14 @@
 declare(strict_types=1);
 
 /**
- * Renderiza um card de publicação estilo Instagram.
+ * Renderiza um card de publicação estilo Instagram com carrossel de até 3 fotos.
  * Requer variáveis: $pub (array), $currentUser (?array).
  */
-$isOwner = $currentUser && (int) $currentUser['id_usuario'] === (int) $pub['id_usuario'];
+$canManage = canManagePublication($pub, $currentUser);
 $isFound = $pub['status'] === 'encontrado';
 $pubId = (int) $pub['id_publicacao'];
+$fotos = !empty($pub['fotos']) && is_array($pub['fotos']) ? $pub['fotos'] : [$pub['foto_url'] ?? resolvePhotoUrl($pub['foto'] ?? '')];
+$fotoCount = count($fotos);
 ?>
 <article class="post-card" id="post-<?= $pubId ?>">
   <header class="post-header">
@@ -29,21 +31,31 @@ $pubId = (int) $pub['id_publicacao'];
     <?php endif; ?>
   </header>
 
-  <div class="post-media">
-    <img src="<?= e(baseUrl($pub['foto'])) ?>" alt="Foto de <?= e($pub['animal_nome']) ?> (<?= e($pub['especie']) ?>)" loading="lazy">
+  <div class="post-media" <?= $fotoCount > 1 ? 'data-carousel' : '' ?>>
+    <?php foreach ($fotos as $idx => $fotoUrl): ?>
+      <img
+        src="<?= e($fotoUrl) ?>"
+        alt="Foto <?= $idx + 1 ?> de <?= e($pub['animal_nome']) ?> (<?= e($pub['especie']) ?>)"
+        loading="lazy"
+        class="carousel-slide <?= $idx === 0 ? 'active' : '' ?>"
+        data-carousel-slide="<?= $idx ?>"
+      >
+    <?php endforeach; ?>
+
+    <?php if ($fotoCount > 1): ?>
+      <span class="carousel-counter" data-carousel-counter>1 / <?= $fotoCount ?></span>
+      <button type="button" class="carousel-btn carousel-prev" data-carousel-prev aria-label="Foto anterior">‹</button>
+      <button type="button" class="carousel-btn carousel-next" data-carousel-next aria-label="Próxima foto">›</button>
+      <div class="carousel-dots">
+        <?php for ($i = 0; $i < $fotoCount; $i++): ?>
+          <button type="button" class="carousel-dot <?= $i === 0 ? 'active' : '' ?>" data-carousel-dot="<?= $i ?>" aria-label="Ver foto <?= $i + 1 ?>"></button>
+        <?php endfor; ?>
+      </div>
+    <?php endif; ?>
   </div>
 
   <div class="post-actions">
     <div class="post-actions-left">
-      <button type="button"
-              class="icon-action <?= $pub['usuario_curtiu'] ? 'liked' : '' ?>"
-              data-like-btn
-              data-pub-id="<?= $pubId ?>"
-              aria-label="Curtir publicação">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-        <span data-like-count><?= $pub['total_curtidas'] ?></span> curtidas
-      </button>
-
       <button type="button"
               class="icon-action"
               data-focus-comment
@@ -99,7 +111,7 @@ $pubId = (int) $pub['id_publicacao'];
       <span><strong>Desapareceu em:</strong> <?= e(formatDateBr($pub['data_desaparecimento'])) ?></span>
       <span>
         <strong>Contato:</strong>
-        <?= $currentUser ? e($pub['contato']) : e(maskPhone($pub['contato'])) . ' (entre para ver)' ?>
+        <?= ($currentUser || isAdmin()) ? e($pub['contato']) : e(maskPhone($pub['contato'])) . ' (entre para ver)' ?>
       </span>
     </div>
 
@@ -110,7 +122,7 @@ $pubId = (int) $pub['id_publicacao'];
         </button>
       <?php endif; ?>
 
-      <?php if ($isOwner): ?>
+      <?php if ($canManage): ?>
         <?php if (!$isFound): ?>
           <button type="button" class="btn btn-primary btn-sm" data-toggle-status data-pub-id="<?= $pubId ?>" data-target-status="encontrado">
             Marcar como Encontrado

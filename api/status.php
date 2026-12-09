@@ -7,11 +7,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonResponse(['ok' => false, 'error' => 'Método não permitido.'], 405);
 }
 
-$user = currentUser();
-if (!$user) {
-    jsonResponse(['ok' => false, 'error' => 'Faça login para alterar o status.', 'requiresAuth' => true], 401);
-}
-
 $payload = json_decode(file_get_contents('php://input') ?: '[]', true);
 if (!is_array($payload)) {
     $payload = $_POST;
@@ -43,8 +38,9 @@ if (!$row) {
     jsonResponse(['ok' => false, 'error' => 'Publicação não encontrada.'], 404);
 }
 
-if ((int) $row['id_usuario'] !== (int) $user['id_usuario']) {
-    jsonResponse(['ok' => false, 'error' => 'Apenas o responsável pode alterar o status.'], 403);
+$user = currentUser();
+if (!canManagePublication($row, $user)) {
+    jsonResponse(['ok' => false, 'error' => 'Apenas o responsável ou um administrador pode alterar o status.'], 403);
 }
 
 $upd = $pdo->prepare('UPDATE publicacoes SET status = :status WHERE id_publicacao = :pid');

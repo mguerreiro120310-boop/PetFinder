@@ -61,7 +61,7 @@ require_once __DIR__ . '/includes/header.php';
     <div>
       <?php if ($featuredPost): ?>
         <div class="hero-showcase">
-          <img src="<?= e(baseUrl($featuredPost['foto'])) ?>" alt="Destaque: <?= e($featuredPost['animal_nome']) ?>">
+          <img src="<?= e($featuredPost['foto_url']) ?>" alt="Destaque: <?= e($featuredPost['animal_nome']) ?>">
           <div class="hero-showcase-meta">
             <div>
               <div style="font-weight:800;font-size:1.05rem;">
@@ -79,7 +79,7 @@ require_once __DIR__ . '/includes/header.php';
           </div>
           <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
             <span style="font-size:0.84rem;color:var(--text-muted);">
-              <?= (int) $featuredPost['total_curtidas'] ?> curtidas • <?= (int) $featuredPost['total_comentarios'] ?> comentários
+              <?= (int) $featuredPost['total_comentarios'] ?> comentários
             </span>
             <a class="btn btn-outline btn-sm" href="<?= e(baseUrl('publicacao.php?id=' . (int) $featuredPost['id_publicacao'])) ?>">
               Ver publicação
@@ -103,18 +103,18 @@ require_once __DIR__ . '/includes/header.php';
     <div class="steps-grid">
       <div class="step-card">
         <div class="step-number">1</div>
-        <h3>Crie sua conta gratuita</h3>
-        <p>Cadastre-se com seu nome, e-mail e telefone. Seus dados de contato ficam protegidos contra exposição pública desnecessária.</p>
+        <h3>Publique sem burocracia</h3>
+        <p>Não precisa criar conta para reportar um desaparecimento: informe seu nome, telefone, dados do pet e até 3 fotos.</p>
       </div>
       <div class="step-card">
         <div class="step-number">2</div>
-        <h3>Publique o alerta do pet</h3>
-        <p>Envie uma foto nítida, informe espécie, raça, porte, características e o bairro onde o animal desapareceu.</p>
+        <h3>Destaque no feed e recompensas</h3>
+        <p>O alerta aparece no feed da comunidade com fotos, bairro e opção de oferecer recompensa pelo reencontro.</p>
       </div>
       <div class="step-card">
         <div class="step-number">3</div>
         <h3>Comunidade conectada</h3>
-        <p>As pessoas curtem, comentam pistas em tempo real, compartilham e entram em contato quando avistam o animal.</p>
+        <p>As pessoas comentam pistas em tempo real, compartilham o link direto e entram em contato quando avistam o animal.</p>
       </div>
     </div>
   </div>
@@ -140,7 +140,7 @@ require_once __DIR__ . '/includes/header.php';
         <?php foreach ($recentPosts as $post): ?>
           <article class="preview-card">
             <div class="preview-card-img">
-              <img src="<?= e(baseUrl($post['foto'])) ?>" alt="<?= e($post['animal_nome']) ?>" loading="lazy">
+              <img src="<?= e($post['foto_url']) ?>" alt="<?= e($post['animal_nome']) ?>" loading="lazy">
               <?php if ($post['status'] === 'encontrado'): ?>
                 <span class="badge badge-found"><span class="badge-dot"></span>Encontrado</span>
               <?php else: ?>

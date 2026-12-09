@@ -2,7 +2,11 @@ FROM php:8.4-apache
 
 WORKDIR /var/www/html
 
-RUN docker-php-ext-install pdo_mysql \
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libjpeg62-turbo-dev libpng-dev libwebp-dev \
+ && docker-php-ext-configure gd --with-jpeg --with-webp \
+ && docker-php-ext-install pdo_mysql gd \
+ && rm -rf /var/lib/apt/lists/* \
  && printf '%s\n' \
     '<Directory /var/www/html>' \
     '    Options -Indexes' \
@@ -10,8 +14,8 @@ RUN docker-php-ext-install pdo_mysql \
     '</Directory>' > /etc/apache2/conf-available/petfinder.conf \
  && a2enconf petfinder \
  && printf '%s\n' \
-    'upload_max_filesize=5M' \
-    'post_max_size=8M' \
+    'upload_max_filesize=6M' \
+    'post_max_size=20M' \
     'display_errors=Off' \
     'log_errors=On' \
     'zend.exception_ignore_args=On' \

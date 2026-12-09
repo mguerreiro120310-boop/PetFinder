@@ -3,10 +3,12 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
 
-$user = requireLogin('auth.php?tab=login');
+$user = currentUser();
 $errors = [];
 
 $old = [
+    'tutor_nome' => $user['nome'] ?? '',
+    'contato' => $user['telefone'] ?? '',
     'nome' => '',
     'especie' => 'Cachorro',
     'raca' => '',
@@ -15,7 +17,6 @@ $old = [
     'localizacao' => '',
     'data_desaparecimento' => date('Y-m-d'),
     'descricao' => '',
-    'contato' => $user['telefone'],
     'oferece_recompensa' => '0',
     'recompensa_valor' => '',
     'recompensa_detalhes' => '',
@@ -25,6 +26,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verifyCsrf($_POST['csrf_token'] ?? null)) {
         $errors[] = 'Sessão inválida. Recarregue a página e tente novamente.';
     } else {
+        $tutorNome = trim((string) ($_POST['tutor_nome'] ?? ($user['nome'] ?? '')));
+        $contato = trim((string) ($_POST['contato'] ?? ''));
         $nome = trim((string) ($_POST['nome'] ?? ''));
         $especie = (string) ($_POST['especie'] ?? '');
         $raca = trim((string) ($_POST['raca'] ?? ''));
@@ -33,12 +36,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $localizacao = trim((string) ($_POST['localizacao'] ?? ''));
         $dataDesap = trim((string) ($_POST['data_desaparecimento'] ?? ''));
         $descricao = trim((string) ($_POST['descricao'] ?? ''));
-        $contato = trim((string) ($_POST['contato'] ?? ''));
         $ofereceRecompensa = ($_POST['oferece_recompensa'] ?? '0') === '1';
         $recompensaValor = trim((string) ($_POST['recompensa_valor'] ?? ''));
         $recompensaDetalhes = trim((string) ($_POST['recompensa_detalhes'] ?? ''));
 
         $old = [
+            'tutor_nome' => $tutorNome,
+            'contato' => $contato,
             'nome' => $nome,
             'especie' => $especie,
             'raca' => $raca,
@@ -47,12 +51,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'localizacao' => $localizacao,
             'data_desaparecimento' => $dataDesap,
             'descricao' => $descricao,
-            'contato' => $contato,
             'oferece_recompensa' => $ofereceRecompensa ? '1' : '0',
             'recompensa_valor' => $recompensaValor,
             'recompensa_detalhes' => $recompensaDetalhes,
         ];
 
+        if ($err = validateCharLength($tutorNome, PF_LIMITS['user_name_min'], PF_LIMITS['user_name_max'], 'Seu nome')) {
+            $errors[] = $err;
+        }
+        $contatoDigits = preg_replace('/\D+/', '', $contato) ?? '';
+        if (strlen($contatoDigits) < 10 || strlen($contatoDigits) > 11 || mb_strlen($contato, 'UTF-8') > PF_LIMITS['user_phone_max']) {
+            $errors[] = 'Informe um telefone de contato válido com DDD (10 ou 11 dígitos).';
+        }
         if ($err = validateCharLength($nome, PF_LIMITS['pet_name_min'], PF_LIMITS['pet_name_max'], 'O nome do animal')) {
             $errors[] = $err;
         }
@@ -79,10 +89,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($err = validateCharLength($descricao, PF_LIMITS['pet_desc_min'], PF_LIMITS['pet_desc_max'], 'A descrição')) {
             $errors[] = $err;
         }
-        $contatoDigits = preg_replace('/\D+/', '', $contato) ?? '';
-        if (strlen($contatoDigits) < 10 || strlen($contatoDigits) > 11 || mb_strlen($contato, 'UTF-8') > PF_LIMITS['user_phone_max']) {
-            $errors[] = 'Informe um telefone de contato válido com DDD (10 ou 11 dígitos).';
-        }
         if ($ofereceRecompensa) {
             if ($err = validateCharLength($recompensaValor, PF_LIMITS['reward_value_min'], PF_LIMITS['reward_value_max'], 'O valor da recompensa')) {
                 $errors[] = $err;
@@ -92,43 +98,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        // Validação e upload da foto
-        $fotoRelPath = '';
-        if (empty($_FILES['foto']) || ($_FILES['foto']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            $errors[] = 'Envie uma foto principal do animal.';
+        // Validação de 1 a 3 fotos (armazenadas no banco para funcionar no Render sem disco)
+        $uploadedPhotos = [];
+        $files = $_FILES['fotos'] ?? null;
+
+        if (!$files || !isset($files['name']) || !is_array($files['name'])) {
+            $errors[] = 'Envie pelo menos 1 foto do animal (máximo 3 fotos).';
         } else {
-            $file = $_FILES['foto'];
-            if ($file['size'] > 5 * 1024 * 1024) {
-                $errors[] = 'A imagem deve ter no máximo 5 MB.';
+            $validIndexes = [];
+            foreach ($files['error'] as $idx => $errCode) {
+                if ($errCode !== UPLOAD_ERR_NO_FILE) {
+                    $validIndexes[] = $idx;
+                }
+            }
+
+            if (count($validIndexes) === 0) {
+                $errors[] = 'Envie pelo menos 1 foto do animal (máximo 3 fotos).';
+            } elseif (count($validIndexes) > 3) {
+                $errors[] = 'Você pode enviar no máximo 3 fotos por animal.';
             } else {
+                $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
                 $finfo = new finfo(FILEINFO_MIME_TYPE);
-                $mime = $finfo->file($file['tmp_name']);
-                $allowed = [
-                    'image/jpeg' => 'jpg',
-                    'image/png' => 'png',
-                    'image/webp' => 'webp',
-                    'image/gif' => 'gif',
-                ];
-                if (!isset($allowed[$mime])) {
-                    $errors[] = 'Formato inválido. Use JPG, PNG, WEBP ou GIF.';
-                } elseif (!$errors) {
-                    $ext = $allowed[$mime];
-                    $fileName = 'pet_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-                    $targetDir = __DIR__ . '/uploads/pets';
-                    if (!is_dir($targetDir)) {
-                        mkdir($targetDir, 0775, true);
+
+                foreach ($validIndexes as $pos => $idx) {
+                    $errCode = (int) ($files['error'][$idx] ?? UPLOAD_ERR_NO_FILE);
+                    $size = (int) ($files['size'][$idx] ?? 0);
+                    $tmpName = (string) ($files['tmp_name'][$idx] ?? '');
+                    $num = $pos + 1;
+
+                    if ($errCode !== UPLOAD_ERR_OK || $tmpName === '' || !is_uploaded_file($tmpName)) {
+                        $errors[] = "Erro ao enviar a foto #{$num}. Tente novamente.";
+                        continue;
                     }
-                    $destPath = $targetDir . '/' . $fileName;
-                    if (!move_uploaded_file($file['tmp_name'], $destPath)) {
-                        $errors[] = 'Não foi possível salvar a imagem no servidor.';
-                    } else {
-                        $fotoRelPath = 'uploads/pets/' . $fileName;
+                    if ($size > 5 * 1024 * 1024) {
+                        $errors[] = "A foto #{$num} excede o limite de 5 MB.";
+                        continue;
+                    }
+                    $mime = (string) $finfo->file($tmpName);
+                    if (!in_array($mime, $allowedMimes, true)) {
+                        $errors[] = "A foto #{$num} tem formato inválido. Use JPG, PNG, WEBP ou GIF.";
+                        continue;
+                    }
+
+                    if (!$errors) {
+                        $processed = compressImageForDb($tmpName, $mime);
+                        if ($processed['data'] === '') {
+                            $errors[] = "Não foi possível processar a foto #{$num}.";
+                        } else {
+                            $uploadedPhotos[] = [
+                                'ordem' => $num,
+                                'mime' => $processed['mime'],
+                                'data' => $processed['data'],
+                            ];
+                        }
                     }
                 }
             }
         }
 
-        if (!$errors && $fotoRelPath !== '') {
+        if (!$errors && $uploadedPhotos) {
             $pdo = getPDO();
             $pdo->beginTransaction();
             try {
@@ -137,23 +165,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      VALUES (:uid, :nome, :especie, :raca, :cor, :porte, :foto, :descricao)'
                 );
                 $stmtAnimal->execute([
-                    ':uid' => (int) $user['id_usuario'],
+                    ':uid' => $user ? (int) $user['id_usuario'] : null,
                     ':nome' => $nome,
                     ':especie' => $especie,
                     ':raca' => $raca,
                     ':cor' => $cor,
                     ':porte' => $porte,
-                    ':foto' => $fotoRelPath,
+                    ':foto' => 'foto.php?id=0',
                     ':descricao' => $descricao,
                 ]);
                 $animalId = (int) $pdo->lastInsertId();
 
+                $stmtFoto = $pdo->prepare(
+                    'INSERT INTO animal_fotos (id_animal, ordem, mime_type, dados)
+                     VALUES (:aid, :ordem, :mime, :dados)'
+                );
+                $firstFotoId = 0;
+                foreach ($uploadedPhotos as $photo) {
+                    $stmtFoto->bindValue(':aid', $animalId, PDO::PARAM_INT);
+                    $stmtFoto->bindValue(':ordem', $photo['ordem'], PDO::PARAM_INT);
+                    $stmtFoto->bindValue(':mime', $photo['mime'], PDO::PARAM_STR);
+                    $stmtFoto->bindValue(':dados', $photo['data'], PDO::PARAM_LOB);
+                    $stmtFoto->execute();
+                    if ($firstFotoId === 0) {
+                        $firstFotoId = (int) $pdo->lastInsertId();
+                    }
+                }
+
+                if ($firstFotoId > 0) {
+                    $pdo->prepare('UPDATE animais SET foto = :foto WHERE id_animal = :aid')
+                        ->execute([':foto' => 'foto.php?id=' . $firstFotoId, ':aid' => $animalId]);
+                }
+
                 $stmtPub = $pdo->prepare(
-                    'INSERT INTO publicacoes (id_animal, localizacao, contato, data_desaparecimento, status, oferece_recompensa, recompensa_valor, recompensa_detalhes)
-                     VALUES (:aid, :loc, :contato, :data_desap, :status, :rec, :rec_val, :rec_det)'
+                    'INSERT INTO publicacoes (id_animal, tutor_nome, localizacao, contato, data_desaparecimento, status, oferece_recompensa, recompensa_valor, recompensa_detalhes)
+                     VALUES (:aid, :tutor_nome, :loc, :contato, :data_desap, :status, :rec, :rec_val, :rec_det)'
                 );
                 $stmtPub->execute([
                     ':aid' => $animalId,
+                    ':tutor_nome' => $tutorNome,
                     ':loc' => $localizacao,
                     ':contato' => encryptSensitive($contato),
                     ':data_desap' => $dataDesap,
@@ -165,11 +215,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pubId = (int) $pdo->lastInsertId();
                 $pdo->commit();
 
+                if (!$user) {
+                    registerGuestPublication($pubId);
+                }
+
                 setFlash('success', "Alerta para {$nome} publicado no feed! Compartilhe com seus contatos.");
                 header('Location: ' . baseUrl("publicacao.php?id={$pubId}"));
                 exit;
             } catch (Throwable $e) {
                 $pdo->rollBack();
+                error_log('[PetFinder] Erro ao publicar animal: ' . $e->getMessage());
                 $errors[] = 'Erro ao salvar publicação no banco de dados.';
             }
         }
@@ -184,9 +239,9 @@ require_once __DIR__ . '/includes/header.php';
 <main class="container container-narrow" style="padding: 28px 18px 60px;">
   <div style="margin-bottom:20px;">
     <span class="badge badge-lost"><span class="badge-dot"></span>Novo alerta de desaparecimento</span>
-    <h1 style="margin:10px 0 6px;font-size:1.7rem;">Cadastrar animal perdido</h1>
+    <h1 style="margin:10px 0 6px;font-size:1.7rem;">Publicar animal perdido</h1>
     <p style="margin:0;color:var(--text-muted);">
-      Preencha os detalhes abaixo com o máximo de informações para ajudar a comunidade a identificar seu pet.
+      Não precisa criar conta para publicar: informe seu nome, telefone, os dados do animal e até 3 fotos.
     </p>
   </div>
 
@@ -201,16 +256,35 @@ require_once __DIR__ . '/includes/header.php';
   <form class="card form-grid" method="POST" action="<?= e(baseUrl('cadastrar_animal.php')) ?>" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
 
-    <div class="form-group">
-      <label class="form-label" for="pet-photo-input">Foto principal do animal *</label>
-      <label class="upload-dropzone" for="pet-photo-input">
-        <div style="font-weight:700;color:var(--green-700);">Clique para escolher uma foto</div>
-        <div id="pet-photo-hint" style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">
-          JPG, PNG ou WEBP até 5 MB
+    <!-- Seus dados (sem precisar de login) -->
+    <div style="background:var(--green-50);border:1px solid var(--green-100);border-radius:14px;padding:16px;">
+      <div style="font-weight:800;color:var(--green-900);margin-bottom:10px;">Seus dados para contato</div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="tutor-nome">Seu nome *</label>
+          <input class="form-control" id="tutor-nome" type="text" name="tutor_nome" minlength="<?= PF_LIMITS['user_name_min'] ?>" maxlength="<?= PF_LIMITS['user_name_max'] ?>" value="<?= e($old['tutor_nome']) ?>" placeholder="Ex.: Maria Oliveira" required>
         </div>
-        <img id="pet-photo-preview" class="upload-preview" alt="Pré-visualização da foto do animal">
+        <div class="form-group">
+          <label class="form-label" for="pet-contato">Seu telefone / WhatsApp * <span style="font-weight:500;color:var(--text-muted);">(protegido)</span></label>
+          <input class="form-control" id="pet-contato" type="text" name="contato" maxlength="<?= PF_LIMITS['user_phone_max'] ?>" data-phone-mask value="<?= e($old['contato']) ?>" placeholder="(69) 99999-9999" required>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upload de até 3 fotos -->
+    <div class="form-group">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <label class="form-label" for="pet-photos-input">Fotos do animal * (1 a 3 fotos)</label>
+        <span id="pet-photos-count" style="font-size:0.8rem;font-weight:700;color:var(--green-700);">0 / 3 fotos</span>
+      </div>
+      <label class="upload-dropzone" for="pet-photos-input">
+        <div style="font-weight:700;color:var(--green-700);">Clique para escolher até 3 fotos</div>
+        <div id="pet-photos-hint" style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">
+          JPG, PNG ou WEBP até 5 MB cada (você pode selecionar até 3 imagens)
+        </div>
+        <div id="pet-photos-preview" class="upload-preview-grid"></div>
       </label>
-      <input id="pet-photo-input" type="file" name="foto" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" required>
+      <input id="pet-photos-input" type="file" name="fotos[]" accept="image/jpeg,image/png,image/webp,image/gif" multiple style="display:none;" required>
     </div>
 
     <div class="form-grid form-grid-2">
@@ -254,15 +328,9 @@ require_once __DIR__ . '/includes/header.php';
       </div>
     </div>
 
-    <div class="form-grid form-grid-2">
-      <div class="form-group">
-        <label class="form-label" for="pet-local">Localização (Cidade e bairro) *</label>
-        <input class="form-control" id="pet-local" type="text" name="localizacao" minlength="<?= PF_LIMITS['pet_location_min'] ?>" maxlength="<?= PF_LIMITS['pet_location_max'] ?>" value="<?= e($old['localizacao']) ?>" placeholder="Ex.: Cacoal - RO (Centro)" required>
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="pet-contato">Telefone para contato * <span style="font-weight:500;color:var(--text-muted);">(protegido)</span></label>
-        <input class="form-control" id="pet-contato" type="text" name="contato" maxlength="<?= PF_LIMITS['user_phone_max'] ?>" data-phone-mask value="<?= e($old['contato']) ?>" placeholder="(69) 99999-9999" required>
-      </div>
+    <div class="form-group">
+      <label class="form-label" for="pet-local">Localização (Cidade e bairro) *</label>
+      <input class="form-control" id="pet-local" type="text" name="localizacao" minlength="<?= PF_LIMITS['pet_location_min'] ?>" maxlength="<?= PF_LIMITS['pet_location_max'] ?>" value="<?= e($old['localizacao']) ?>" placeholder="Ex.: Cacoal - RO (Centro)" required>
     </div>
 
     <div class="form-group">

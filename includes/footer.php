@@ -7,7 +7,8 @@ declare(strict_types=1);
         <strong style="color:var(--green-700);">PetFinder</strong> — Seu melhor amigo pode estar mais perto do que você imagina.
       </div>
       <div>
-        Comunidade unida para reencontros seguros • <?= date('Y') ?>
+        Comunidade unida para reencontros seguros • <?= date('Y') ?> •
+        <a href="<?= e(baseUrl('admin.php')) ?>" style="color:var(--green-700);font-weight:600;">Painel Admin</a>
       </div>
     </div>
   </footer>

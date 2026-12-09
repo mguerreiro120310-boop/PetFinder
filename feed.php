@@ -39,7 +39,7 @@ function buildFeedFilterUrl(array $overrides): string
     <div>
       <h1 style="margin:0;font-size:1.65rem;">Feed da Comunidade</h1>
       <p style="margin:4px 0 0;color:var(--text-muted);font-size:0.92rem;">
-        Curta, comente pistas e compartilhe para acelerar o reencontro.
+        Comente pistas e compartilhe para acelerar o reencontro.
       </p>
     </div>
     <a class="btn btn-orange" href="<?= e(baseUrl('cadastrar_animal.php')) ?>">+ Reportar perdido</a>
@@ -76,7 +76,6 @@ function buildFeedFilterUrl(array $overrides): string
 
       <select class="form-control" name="ordem" aria-label="Ordenar publicações">
         <option value="recentes" <?= $ordem === 'recentes' ? 'selected' : '' ?>>Mais recentes</option>
-        <option value="curtidas" <?= $ordem === 'curtidas' ? 'selected' : '' ?>>Mais curtidas</option>
         <option value="antigas" <?= $ordem === 'antigas' ? 'selected' : '' ?>>Mais antigas</option>
       </select>
 

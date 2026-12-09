@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/database.php';
 
 /**
- * Busca publicações com filtros, contagem de curtidas/comentários e status de curtida do usuário.
+ * Busca publicações com filtros, fotos (até 3) e comentários.
  *
  * @param array{
  *   especie?: string,
@@ -13,6 +13,7 @@ require_once __DIR__ . '/../config/database.php';
  *   ordem?: string,
  *   user_id?: int,
  *   publicacao_id?: int,
+ *   apenas_recompensa?: bool,
  *   limit?: int
  * } $filters
  * @return array<int, array<string, mixed>>
@@ -21,7 +22,7 @@ function fetchPublications(array $filters = [], ?int $viewerId = null): array
 {
     $pdo = getPDO();
     $where = [];
-    $params = [':viewer_id' => $viewerId ?? 0];
+    $params = [];
 
     if (!empty($filters['especie']) && in_array($filters['especie'], ['Cachorro', 'Gato', 'Outro'], true)) {
         $where[] = 'a.especie = :especie';
@@ -57,7 +58,6 @@ function fetchPublications(array $filters = [], ?int $viewerId = null): array
 
     $orderSql = match ($filters['ordem'] ?? 'recentes') {
         'antigas' => 'p.data_publicacao ASC, p.id_publicacao ASC',
-        'curtidas' => 'total_curtidas DESC, p.data_publicacao DESC',
         default => 'p.data_publicacao DESC, p.id_publicacao DESC',
     };
 
@@ -88,17 +88,12 @@ function fetchPublications(array $filters = [], ?int $viewerId = null): array
             a.porte,
             a.foto,
             a.descricao,
-            u.nome AS tutor_nome,
-            u.telefone AS tutor_telefone,
-            (SELECT COUNT(*) FROM curtidas c WHERE c.id_publicacao = p.id_publicacao) AS total_curtidas,
-            (SELECT COUNT(*) FROM comentarios cm WHERE cm.id_publicacao = p.id_publicacao) AS total_comentarios,
-            EXISTS(
-                SELECT 1 FROM curtidas c2
-                WHERE c2.id_publicacao = p.id_publicacao AND c2.id_usuario = :viewer_id
-            ) AS usuario_curtiu
+            COALESCE(NULLIF(p.tutor_nome, ''), u.nome, 'Responsável') AS tutor_nome,
+            COALESCE(u.telefone, p.contato) AS tutor_telefone,
+            (SELECT COUNT(*) FROM comentarios cm WHERE cm.id_publicacao = p.id_publicacao) AS total_comentarios
         FROM publicacoes p
         INNER JOIN animais a ON a.id_animal = p.id_animal
-        INNER JOIN usuarios u ON u.id_usuario = a.id_usuario
+        LEFT JOIN usuarios u ON u.id_usuario = a.id_usuario
         {$whereSql}
         ORDER BY {$orderSql}
         {$limitSql}
@@ -113,21 +108,64 @@ function fetchPublications(array $filters = [], ?int $viewerId = null): array
     }
 
     $pubIds = array_map(static fn (array $r): int => (int) $r['id_publicacao'], $rows);
+    $animalIds = array_map(static fn (array $r): int => (int) $r['id_animal'], $rows);
+
     $commentsByPub = fetchCommentsForPublications($pubIds);
+    $photosByAnimal = fetchPhotosForAnimals($animalIds);
 
     foreach ($rows as &$row) {
         $pid = (int) $row['id_publicacao'];
+        $aid = (int) $row['id_animal'];
+
         $row['contato'] = decryptSensitive($row['contato']);
         $row['tutor_telefone'] = decryptSensitive($row['tutor_telefone']);
         $row['oferece_recompensa'] = (bool) $row['oferece_recompensa'];
-        $row['total_curtidas'] = (int) $row['total_curtidas'];
         $row['total_comentarios'] = (int) $row['total_comentarios'];
-        $row['usuario_curtiu'] = (bool) $row['usuario_curtiu'];
         $row['comentarios'] = $commentsByPub[$pid] ?? [];
+
+        $dbPhotos = $photosByAnimal[$aid] ?? [];
+        if ($dbPhotos) {
+            $row['fotos'] = $dbPhotos;
+            $row['foto_url'] = $dbPhotos[0];
+        } else {
+            $fallback = resolvePhotoUrl($row['foto']);
+            $row['fotos'] = [$fallback];
+            $row['foto_url'] = $fallback;
+        }
     }
     unset($row);
 
     return $rows;
+}
+
+/**
+ * Busca URLs das fotos armazenadas no banco agrupadas por animal (até 3 por animal).
+ *
+ * @param array<int, int> $animalIds
+ * @return array<int, array<int, string>>
+ */
+function fetchPhotosForAnimals(array $animalIds): array
+{
+    if (!$animalIds) {
+        return [];
+    }
+    $pdo = getPDO();
+    $placeholders = implode(',', array_fill(0, count($animalIds), '?'));
+    $sql = "
+        SELECT id_foto, id_animal
+        FROM animal_fotos
+        WHERE id_animal IN ({$placeholders})
+        ORDER BY ordem ASC, id_foto ASC
+    ";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($animalIds);
+
+    $grouped = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $aid = (int) $row['id_animal'];
+        $grouped[$aid][] = baseUrl('foto.php?id=' . (int) $row['id_foto']);
+    }
+    return $grouped;
 }
 
 /**
@@ -168,19 +206,24 @@ function fetchCommentsForPublications(array $pubIds): array
 }
 
 /**
- * Estatísticas gerais para a página inicial.
- * @return array{perdidos: int, encontrados: int, comunidade: int}
+ * Estatísticas gerais para a página inicial e painel admin.
+ * @return array{total: int, perdidos: int, encontrados: int, com_recompensa: int, comunidade: int, comentarios: int}
  */
 function fetchPlatformStats(): array
 {
     $pdo = getPDO();
     $perdidos = (int) $pdo->query("SELECT COUNT(*) FROM publicacoes WHERE status = 'perdido'")->fetchColumn();
     $encontrados = (int) $pdo->query("SELECT COUNT(*) FROM publicacoes WHERE status = 'encontrado'")->fetchColumn();
+    $comRecompensa = (int) $pdo->query("SELECT COUNT(*) FROM publicacoes WHERE oferece_recompensa = 1 AND status = 'perdido'")->fetchColumn();
     $comunidade = (int) $pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn();
+    $comentarios = (int) $pdo->query('SELECT COUNT(*) FROM comentarios')->fetchColumn();
 
     return [
+        'total' => $perdidos + $encontrados,
         'perdidos' => $perdidos,
         'encontrados' => $encontrados,
+        'com_recompensa' => $comRecompensa,
         'comunidade' => $comunidade,
+        'comentarios' => $comentarios,
     ];
 }

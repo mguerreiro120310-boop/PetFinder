@@ -59,7 +59,7 @@ function currentUser(): ?array
 
     $pdo = getPDO();
     $stmt = $pdo->prepare(
-        'SELECT id_usuario, nome, email, telefone, data_cadastro
+        'SELECT id_usuario, nome, email, telefone, is_admin, data_cadastro
          FROM usuarios
          WHERE id_usuario = :id
          LIMIT 1'
@@ -74,6 +74,7 @@ function currentUser(): ?array
     }
 
     $user['telefone'] = decryptSensitive($user['telefone']);
+    $user['is_admin'] = !empty($user['is_admin']);
     $cachedUser = $user;
     return $user;
 }
@@ -81,6 +82,73 @@ function currentUser(): ?array
 function isLoggedIn(): bool
 {
     return currentUser() !== null;
+}
+
+/**
+ * Verifica se o visitante atual possui permissão de administrador
+ * (via login do painel admin ou usuário com is_admin = 1).
+ */
+function isAdmin(): bool
+{
+    if (!empty($_SESSION['is_admin_session'])) {
+        return true;
+    }
+    $user = currentUser();
+    return $user !== null && !empty($user['is_admin']);
+}
+
+/**
+ * Valida credenciais do painel administrativo via variáveis de ambiente
+ * PETFINDER_ADMIN_USER (padrão: admin) e PETFINDER_ADMIN_PASS.
+ * Em ambiente local (localhost/127.0.0.1), caso PETFINDER_ADMIN_PASS não esteja
+ * configurada, permite "admin123" apenas para testes locais.
+ */
+function verifyAdminCredentials(string $username, string $password): bool
+{
+    $expectedUser = getenv('PETFINDER_ADMIN_USER') ?: 'admin';
+    $expectedPass = getenv('PETFINDER_ADMIN_PASS');
+
+    if ($expectedPass === false || $expectedPass === '') {
+        $host = $_SERVER['HTTP_HOST'] ?? '';
+        $isLocal = str_starts_with($host, 'localhost') || str_starts_with($host, '127.0.0.1');
+        if (!$isLocal) {
+            return false;
+        }
+        $expectedPass = 'admin123';
+    }
+
+    return hash_equals($expectedUser, $username) && hash_equals($expectedPass, $password);
+}
+
+function loginAdmin(): void
+{
+    session_regenerate_id(true);
+    $_SESSION['is_admin_session'] = true;
+}
+
+function logoutAdmin(): void
+{
+    unset($_SESSION['is_admin_session']);
+}
+
+/**
+ * Registra publicação criada sem login nesta sessão para o autor poder alterar status.
+ */
+function registerGuestPublication(int $pubId): void
+{
+    $_SESSION['guest_pubs'] = array_values(array_unique(array_merge($_SESSION['guest_pubs'] ?? [], [$pubId])));
+}
+
+function canManagePublication(array $pub, ?array $user = null): bool
+{
+    if (isAdmin()) {
+        return true;
+    }
+    if ($user && !empty($pub['id_usuario']) && (int) $user['id_usuario'] === (int) $pub['id_usuario']) {
+        return true;
+    }
+    $guestPubs = $_SESSION['guest_pubs'] ?? [];
+    return in_array((int) ($pub['id_publicacao'] ?? 0), $guestPubs, true);
 }
 
 function requireLogin(string $redirectTo = 'auth.php'): array
