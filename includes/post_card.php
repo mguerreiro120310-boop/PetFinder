@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Renderiza um card de publicação estilo Instagram com carrossel de até 3 fotos.
- * Requer variáveis: $pub (array), $currentUser (?array).
+ * Requer variável: $pub (array).
  */
 $canManage = in_array((int) ($pub['id_publicacao'] ?? 0), $_SESSION['guest_pubs'] ?? [], true);
 $isFound = $pub['status'] === 'encontrado';
@@ -62,7 +62,7 @@ $fotoCount = count($fotos);
               data-pub-id="<?= $pubId ?>"
               aria-label="Comentar publicação">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        <span data-comment-count="<?= $pubId ?>"><?= $pub['total_comentarios'] ?></span> comentários
+        <span data-comment-count="<?= $pubId ?>"><?= e(formatCommentsLabel((int) $pub['total_comentarios'])) ?></span>
       </button>
     </div>
 
@@ -79,7 +79,7 @@ $fotoCount = count($fotos);
   <div class="post-body">
     <div class="post-title-row">
       <h2 class="post-pet-title">
-        <?= e($pub['animal_nome']) ?> <?= $isFound ? 'já voltou para casa!' : 'está desaparecido!' ?>
+        <?= $isFound ? e($pub['animal_nome']) . ' já voltou para casa!' : 'Ajude a encontrar ' . e($pub['animal_nome']) . '!' ?>
       </h2>
     </div>
 
@@ -182,6 +182,7 @@ $fotoCount = count($fotos);
         >
         <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
       </div>
+      <div class="comment-char-hint" data-char-counter="comment-input-<?= $pubId ?>">0 / <?= PF_LIMITS['comment_max'] ?></div>
     </form>
   </section>
 </article>

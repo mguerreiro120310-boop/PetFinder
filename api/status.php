@@ -38,8 +38,7 @@ if (!$row) {
     jsonResponse(['ok' => false, 'error' => 'Publicação não encontrada.'], 404);
 }
 
-$user = currentUser();
-if (!canManagePublication($row, $user)) {
+if (!canManagePublication($row)) {
     jsonResponse(['ok' => false, 'error' => 'Apenas o responsável ou um administrador pode alterar o status.'], 403);
 }
 

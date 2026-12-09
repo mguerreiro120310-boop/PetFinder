@@ -3,12 +3,11 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
 
-$user = currentUser();
 $errors = [];
 
 $old = [
-    'tutor_nome' => $user['nome'] ?? '',
-    'contato' => $user['telefone'] ?? '',
+    'tutor_nome' => '',
+    'contato' => '',
     'nome' => '',
     'especie' => 'Cachorro',
     'raca' => '',
@@ -26,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verifyCsrf($_POST['csrf_token'] ?? null)) {
         $errors[] = 'Sessão inválida. Recarregue a página e tente novamente.';
     } else {
-        $tutorNome = trim((string) ($_POST['tutor_nome'] ?? ($user['nome'] ?? '')));
+        $tutorNome = trim((string) ($_POST['tutor_nome'] ?? ''));
         $contato = trim((string) ($_POST['contato'] ?? ''));
         $nome = trim((string) ($_POST['nome'] ?? ''));
         $especie = (string) ($_POST['especie'] ?? '');
@@ -83,8 +82,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($err = validateCharLength($localizacao, PF_LIMITS['pet_location_min'], PF_LIMITS['pet_location_max'], 'A localização')) {
             $errors[] = $err;
         }
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataDesap)) {
-            $errors[] = 'Informe uma data de desaparecimento válida.';
+        if ($err = validatePastDate($dataDesap, 'A data do desaparecimento')) {
+            $errors[] = $err;
         }
         if ($err = validateCharLength($descricao, PF_LIMITS['pet_desc_min'], PF_LIMITS['pet_desc_max'], 'A descrição')) {
             $errors[] = $err;
@@ -165,7 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      VALUES (:uid, :nome, :especie, :raca, :cor, :porte, :foto, :descricao)'
                 );
                 $stmtAnimal->execute([
-                    ':uid' => $user ? (int) $user['id_usuario'] : null,
+                    ':uid' => null,
                     ':nome' => $nome,
                     ':especie' => $especie,
                     ':raca' => $raca,
@@ -215,9 +214,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pubId = (int) $pdo->lastInsertId();
                 $pdo->commit();
 
-                if (!$user) {
-                    registerGuestPublication($pubId);
-                }
+                registerGuestPublication($pubId);
 
                 setFlash('success', "Alerta para {$nome} publicado no feed! Compartilhe com seus contatos.");
                 header('Location: ' . baseUrl("publicacao.php?id={$pubId}"));
@@ -266,7 +263,7 @@ require_once __DIR__ . '/includes/header.php';
         </div>
         <div class="form-group">
           <label class="form-label" for="pet-contato">Seu telefone / WhatsApp * <span style="font-weight:500;color:var(--text-muted);">(protegido)</span></label>
-          <input class="form-control" id="pet-contato" type="text" name="contato" maxlength="<?= PF_LIMITS['user_phone_max'] ?>" data-phone-mask value="<?= e($old['contato']) ?>" placeholder="(69) 99999-9999" required>
+          <input class="form-control" id="pet-contato" type="text" name="contato" minlength="14" maxlength="15" data-phone-mask value="<?= e($old['contato']) ?>" placeholder="(69) 99999-9999" required>
         </div>
       </div>
     </div>
@@ -278,9 +275,9 @@ require_once __DIR__ . '/includes/header.php';
         <span id="pet-photos-count" style="font-size:0.8rem;font-weight:700;color:var(--green-700);">0 / 3 fotos</span>
       </div>
       <label class="upload-dropzone" for="pet-photos-input">
-        <div style="font-weight:700;color:var(--green-700);">Clique para escolher até 3 fotos</div>
+        <div style="font-weight:700;color:var(--green-700);">Clique para adicionar até 3 fotos</div>
         <div id="pet-photos-hint" style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">
-          JPG, PNG ou WEBP até 5 MB cada (você pode selecionar até 3 imagens)
+          JPG, PNG ou WEBP até 5 MB cada — você pode adicionar uma por vez ou selecionar até 3 juntas
         </div>
         <div id="pet-photos-preview" class="upload-preview-grid"></div>
       </label>
@@ -341,13 +338,13 @@ require_once __DIR__ . '/includes/header.php';
       <textarea class="form-control" id="pet-desc" name="descricao" minlength="<?= PF_LIMITS['pet_desc_min'] ?>" maxlength="<?= PF_LIMITS['pet_desc_max'] ?>" placeholder="Conte onde foi visto pela última vez, se usa coleira, comportamento, sinais particulares..." required><?= e($old['descricao']) ?></textarea>
     </div>
 
-    <div style="border:1px solid #fde68a;background:#fffbeb;border-radius:14px;padding:16px;">
+    <div style="border:1px solid #fde047;background:#fefce8;border-radius:14px;padding:16px;">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
         <div>
-          <div style="font-weight:800;color:#92400e;">Oferecer recompensa (opcional)</div>
-          <div style="font-size:0.83rem;color:#78350f;">Incentive buscas oferecendo uma gratificação para quem encontrar o animal.</div>
+          <div style="font-weight:800;color:var(--green-900);">Oferecer recompensa (opcional)</div>
+          <div style="font-size:0.84rem;color:#1f2937;">Incentive buscas oferecendo uma gratificação para quem encontrar o animal.</div>
         </div>
-        <div class="tab-switch reward-tab-switch" style="margin:0;background:#fef3c7;">
+        <div class="tab-switch reward-tab-switch" style="margin:0;background:#fef08a;">
           <button type="button" class="tab-btn <?= $old['oferece_recompensa'] !== '1' ? 'active' : '' ?>" data-cad-reward="0">Sem recompensa</button>
           <button type="button" class="tab-btn <?= $old['oferece_recompensa'] === '1' ? 'active' : '' ?>" data-cad-reward="1">Oferecer</button>
         </div>
@@ -357,7 +354,7 @@ require_once __DIR__ . '/includes/header.php';
       <div id="cad-reward-fields" class="form-grid" style="<?= $old['oferece_recompensa'] === '1' ? '' : 'display:none;' ?>">
         <div class="form-group">
           <label class="form-label" for="cad-recompensa-valor">Valor ou tipo da recompensa *</label>
-          <input class="form-control" id="cad-recompensa-valor" type="text" name="recompensa_valor" maxlength="<?= PF_LIMITS['reward_value_max'] ?>" value="<?= e($old['recompensa_valor']) ?>" placeholder="Ex.: R$ 300,00 ou A combinar">
+          <input class="form-control" id="cad-recompensa-valor" type="text" name="recompensa_valor" minlength="<?= PF_LIMITS['reward_value_min'] ?>" maxlength="<?= PF_LIMITS['reward_value_max'] ?>" value="<?= e($old['recompensa_valor']) ?>" placeholder="Ex.: R$ 300,00 ou A combinar">
         </div>
         <div class="form-group">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">

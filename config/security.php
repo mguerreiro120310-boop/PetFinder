@@ -59,6 +59,23 @@ function validateCharLength(string $value, int $min, int $max, string $fieldLabe
 }
 
 /**
+ * Valida data real no formato YYYY-MM-DD e impede datas no futuro.
+ */
+function validatePastDate(string $date, string $fieldLabel = 'A data'): ?string
+{
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m)) {
+        return "{$fieldLabel} deve estar em um formato válido.";
+    }
+    if (!checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+        return "{$fieldLabel} informada não é uma data válida.";
+    }
+    if ($date > date('Y-m-d')) {
+        return "{$fieldLabel} não pode ser uma data futura.";
+    }
+    return null;
+}
+
+/**
  * Obtém ou gera a chave simétrica de 256 bits (AES-256-GCM) para criptografia em repouso.
  */
 function getAppEncryptionKey(): string

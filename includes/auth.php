@@ -44,47 +44,6 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 }
 
 /**
- * Retorna os dados do usuário autenticado (com telefone descriptografado) ou null.
- */
-function currentUser(): ?array
-{
-    if (empty($_SESSION['user_id'])) {
-        return null;
-    }
-
-    static $cachedUser = false;
-    if ($cachedUser !== false) {
-        return $cachedUser;
-    }
-
-    $pdo = getPDO();
-    $stmt = $pdo->prepare(
-        'SELECT id_usuario, nome, email, telefone, is_admin, data_cadastro
-         FROM usuarios
-         WHERE id_usuario = :id
-         LIMIT 1'
-    );
-    $stmt->execute([':id' => (int) $_SESSION['user_id']]);
-    $user = $stmt->fetch() ?: null;
-
-    if (!$user) {
-        unset($_SESSION['user_id']);
-        $cachedUser = null;
-        return null;
-    }
-
-    $user['telefone'] = decryptSensitive($user['telefone']);
-    $user['is_admin'] = !empty($user['is_admin']);
-    $cachedUser = $user;
-    return $user;
-}
-
-function isLoggedIn(): bool
-{
-    return currentUser() !== null;
-}
-
-/**
  * Retorna os dados e permissões do administrador autenticado na sessão, ou null.
  */
 function currentAdmin(): ?array
@@ -167,7 +126,6 @@ function authenticateAdmin(string $login, string $password): ?array
         return null;
     }
 
-    // 1. Verifica Admin Master (PETFINDER_ADMIN_USER / PETFINDER_ADMIN_PASS)
     $expectedUser = getenv('PETFINDER_ADMIN_USER') ?: 'admin';
     $expectedPass = getenv('PETFINDER_ADMIN_PASS');
     if ($expectedPass === false || $expectedPass === '') {
@@ -188,7 +146,6 @@ function authenticateAdmin(string $login, string $password): ?array
         return currentAdmin();
     }
 
-    // 2. Verifica administradores cadastrados no banco (`admin_usuarios`)
     $pdo = getPDO();
     $stmt = $pdo->prepare(
         'SELECT id_admin, nome, usuario, email, senha, ativo
@@ -230,51 +187,13 @@ function registerGuestPublication(int $pubId): void
     $_SESSION['guest_pubs'] = array_values(array_unique(array_merge($_SESSION['guest_pubs'] ?? [], [$pubId])));
 }
 
-function canManagePublication(array $pub, ?array $user = null): bool
+function canManagePublication(array $pub): bool
 {
     if (isAdmin()) {
         return true;
     }
-    if ($user && !empty($pub['id_usuario']) && (int) $user['id_usuario'] === (int) $pub['id_usuario']) {
-        return true;
-    }
     $guestPubs = $_SESSION['guest_pubs'] ?? [];
     return in_array((int) ($pub['id_publicacao'] ?? 0), $guestPubs, true);
-}
-
-function requireLogin(string $redirectTo = 'auth.php'): array
-{
-    $user = currentUser();
-    if (!$user) {
-        setFlash('warning', 'Entre na sua conta ou cadastre-se para continuar.');
-        header('Location: ' . baseUrl($redirectTo));
-        exit;
-    }
-    return $user;
-}
-
-function loginUser(int $userId): void
-{
-    session_regenerate_id(true);
-    $_SESSION['user_id'] = $userId;
-}
-
-function logoutUser(): void
-{
-    $_SESSION = [];
-    if (ini_get('session.use_cookies')) {
-        $params = session_get_cookie_params();
-        setcookie(
-            session_name(),
-            '',
-            time() - 42000,
-            $params['path'],
-            $params['domain'],
-            $params['secure'],
-            $params['httponly']
-        );
-    }
-    session_destroy();
 }
 
 function csrfToken(): string

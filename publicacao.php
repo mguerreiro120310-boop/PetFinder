@@ -4,11 +4,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/posts_repo.php';
 
-$currentUser = currentUser();
 $pubId = (int) ($_GET['id'] ?? 0);
-$posts = $pubId > 0
-    ? fetchPublications(['publicacao_id' => $pubId], $currentUser ? (int) $currentUser['id_usuario'] : null)
-    : [];
+$posts = $pubId > 0 ? fetchPublications(['publicacao_id' => $pubId]) : [];
 $pub = $posts[0] ?? null;
 
 $currentPage = 'feed.php';

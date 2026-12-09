@@ -134,7 +134,7 @@ if ($isAdminAuth && $_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($err = validateCharLength($cor, PF_LIMITS['pet_color_min'], PF_LIMITS['pet_color_max'], 'Cor')) $valErrors[] = $err;
         if (!in_array($porte, ['Pequeno', 'Médio', 'Grande'], true)) $valErrors[] = 'Porte inválido.';
         if ($err = validateCharLength($localizacao, PF_LIMITS['pet_location_min'], PF_LIMITS['pet_location_max'], 'Localização')) $valErrors[] = $err;
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataDesap)) $valErrors[] = 'Data inválida.';
+        if ($err = validatePastDate($dataDesap, 'Data do desaparecimento')) $valErrors[] = $err;
         if ($err = validateCharLength($descricao, PF_LIMITS['pet_desc_min'], PF_LIMITS['pet_desc_max'], 'Descrição')) $valErrors[] = $err;
         $digits = preg_replace('/\D+/', '', $contato) ?? '';
         if (strlen($digits) < 10 || strlen($digits) > 11) $valErrors[] = 'Telefone inválido (10 ou 11 dígitos).';
@@ -224,7 +224,19 @@ if ($isAdminAuth && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $fotoId = (int) ($_POST['id_foto'] ?? 0);
             $pubId = (int) ($_POST['id_publicacao'] ?? 0);
             if ($fotoId > 0) {
+                $aidStmt = $pdo->prepare('SELECT id_animal FROM animal_fotos WHERE id_foto = :fid LIMIT 1');
+                $aidStmt->execute([':fid' => $fotoId]);
+                $aid = (int) $aidStmt->fetchColumn();
+
                 $pdo->prepare('DELETE FROM animal_fotos WHERE id_foto = :fid')->execute([':fid' => $fotoId]);
+
+                if ($aid > 0) {
+                    $nextStmt = $pdo->prepare('SELECT id_foto FROM animal_fotos WHERE id_animal = :aid ORDER BY ordem ASC, id_foto ASC LIMIT 1');
+                    $nextStmt->execute([':aid' => $aid]);
+                    $nextId = (int) $nextStmt->fetchColumn();
+                    $pdo->prepare('UPDATE animais SET foto = :f WHERE id_animal = :aid')
+                        ->execute([':f' => 'foto.php?id=' . $nextId, ':aid' => $aid]);
+                }
                 setFlash('success', 'Foto removida.');
             }
             header('Location: ' . $adminUrl . "?tab=publicacoes&edit_pub={$pubId}");
@@ -730,7 +742,7 @@ $jsVer = @filemtime(__DIR__ . '/../assets/js/app.js') ?: '20261209';
               </div>
               <div class="form-group">
                 <label class="form-label">Telefone / Contato *</label>
-                <input class="form-control" type="text" name="contato" data-phone-mask maxlength="<?= PF_LIMITS['user_phone_max'] ?>" value="<?= e($editingPub['contato']) ?>" required>
+                <input class="form-control" type="text" name="contato" data-phone-mask minlength="14" maxlength="15" value="<?= e($editingPub['contato']) ?>" required>
               </div>
             </div>
 

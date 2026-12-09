@@ -7,9 +7,8 @@ require_once __DIR__ . '/includes/posts_repo.php';
 $currentPage = 'index.php';
 $pageTitle = 'PetFinder — Seu melhor amigo pode estar mais perto do que você imagina';
 
-$user = currentUser();
 $stats = fetchPlatformStats();
-$recentPosts = fetchPublications(['limit' => 3], $user ? (int) $user['id_usuario'] : null);
+$recentPosts = fetchPublications(['limit' => 3]);
 $featuredPost = $recentPosts[0] ?? null;
 
 require_once __DIR__ . '/includes/header.php';
@@ -50,15 +49,6 @@ require_once __DIR__ . '/includes/header.php';
         Publique alertas com fotos, compartilhe pistas e ajude um pet a voltar para casa.
       </p>
 
-      <div class="hero-cta">
-        <a class="btn btn-primary btn-lg" href="<?= e(baseUrl('feed.php')) ?>">
-          Visualizar animais perdidos
-        </a>
-        <a class="btn btn-orange btn-lg" href="<?= e(baseUrl('cadastrar_animal.php')) ?>">
-          Publicar animal perdido
-        </a>
-      </div>
-
       <div class="stats-row">
         <div class="stat-card">
           <div class="stat-value orange"><?= $stats['perdidos'] ?></div>
@@ -69,7 +59,7 @@ require_once __DIR__ . '/includes/header.php';
           <div class="stat-label">Pets encontrados</div>
         </div>
         <div class="stat-card">
-          <div class="stat-value" style="color:#92400e;"><?= $stats['com_recompensa'] ?></div>
+          <div class="stat-value" style="color:var(--green-700);"><?= $stats['com_recompensa'] ?></div>
           <div class="stat-label">Com recompensa</div>
         </div>
       </div>
@@ -96,7 +86,7 @@ require_once __DIR__ . '/includes/header.php';
           </div>
           <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
             <span style="font-size:0.84rem;color:var(--text-muted);">
-              <?= (int) $featuredPost['total_comentarios'] ?> comentários
+              <?= e(formatCommentsLabel((int) $featuredPost['total_comentarios'])) ?>
             </span>
             <a class="btn btn-outline btn-sm" href="<?= e(baseUrl('publicacao.php?id=' . (int) $featuredPost['id_publicacao'])) ?>">
               Ver publicação

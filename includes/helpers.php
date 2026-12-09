@@ -89,11 +89,19 @@ function maskPhone(string $phone): string
 {
     $digits = preg_replace('/\D+/', '', $phone) ?? '';
     if (strlen($digits) < 8) {
-        return 'Disponível após entrar';
+        return 'Clique em "Tenho informações"';
     }
     $ddd = substr($digits, 0, 2);
     $last4 = substr($digits, -4);
     return "({$ddd}) *****-{$last4}";
+}
+
+/**
+ * Formata rótulo de comentários com concordância singular/plural.
+ */
+function formatCommentsLabel(int $count): string
+{
+    return $count === 1 ? '1 comentário' : "{$count} comentários";
 }
 
 /**

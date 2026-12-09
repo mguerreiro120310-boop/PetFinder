@@ -4,7 +4,6 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/posts_repo.php';
 
-$currentUser = currentUser();
 $especie = trim((string) ($_GET['especie'] ?? ''));
 $cidade = mb_substr(trim((string) ($_GET['cidade'] ?? '')), 0, PF_LIMITS['search_max'], 'UTF-8');
 $status = trim((string) ($_GET['status'] ?? ''));
@@ -15,7 +14,7 @@ $publications = fetchPublications([
     'cidade' => $cidade,
     'status' => $status,
     'ordem' => $ordem,
-], $currentUser ? (int) $currentUser['id_usuario'] : null);
+]);
 
 $currentPage = 'feed.php';
 $pageTitle = 'Feed de Publicações — PetFinder';

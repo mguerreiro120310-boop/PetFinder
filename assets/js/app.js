@@ -126,10 +126,14 @@
 
       const countSpan = document.querySelector(`[data-comment-count="${pubId}"]`);
       if (countSpan) {
-        countSpan.textContent = String(data.total);
+        const total = Number(data.total) || 0;
+        countSpan.textContent = total === 1 ? '1 comentário' : `${total} comentários`;
       }
 
-      if (input) input.value = '';
+      if (input) {
+        input.value = '';
+        input.dispatchEvent(new Event('input'));
+      }
       showToast('Comentário publicado!');
     } catch (err) {
       showToast('Erro ao enviar comentário.');
@@ -220,19 +224,6 @@
       const res = await fetch(`${basePath}/api/contact.php?id=${pubId}`);
       const data = await res.json();
 
-      if (res.status === 401 && data.requiresAuth) {
-        contactModalBody.innerHTML = `
-          <p style="margin-top:0;color:var(--text-muted);">
-            ${escapeHtml(data.error)}
-          </p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
-            <a class="btn btn-primary" href="${basePath}/auth.php">Entrar ou Cadastrar-se</a>
-            <button type="button" class="btn btn-outline" data-close-modal>Fechar</button>
-          </div>
-        `;
-        return;
-      }
-
       if (!data.ok) {
         contactModalBody.innerHTML = `<p style="color:var(--danger);">${escapeHtml(data.error || 'Erro ao obter contato.')}</p>`;
         return;
@@ -263,41 +254,77 @@
     }
   });
 
-  // Preview de até 3 fotos no formulário de cadastro de animal
+  // Preview acumulativo de até 3 fotos com botão de remoção individual
   const photosInput = document.getElementById('pet-photos-input');
   const photosPreview = document.getElementById('pet-photos-preview');
   const photosHint = document.getElementById('pet-photos-hint');
   const photosCount = document.getElementById('pet-photos-count');
   if (photosInput && photosPreview) {
-    photosInput.addEventListener('change', () => {
-      const files = Array.from(photosInput.files || []);
-      if (files.length > 3) {
-        showToast('Selecione no máximo 3 fotos por animal.');
-        photosInput.value = '';
-        photosPreview.innerHTML = '';
-        if (photosCount) photosCount.textContent = '0 / 3 fotos';
-        if (photosHint) photosHint.textContent = 'Você selecionou mais de 3 arquivos. Escolha até 3 fotos.';
-        return;
-      }
+    let selectedFiles = [];
 
+    const syncInputFiles = () => {
+      if (typeof DataTransfer !== 'undefined') {
+        const dt = new DataTransfer();
+        selectedFiles.forEach((f) => dt.items.add(f));
+        photosInput.files = dt.files;
+      }
+    };
+
+    const renderPhotoPreviews = () => {
       photosPreview.innerHTML = '';
-      if (photosCount) photosCount.textContent = `${files.length} / 3 fotos`;
+      if (photosCount) photosCount.textContent = `${selectedFiles.length} / 3 fotos`;
       if (photosHint) {
-        photosHint.textContent = files.length
-          ? `${files.length} foto(s) pronta(s) para envio`
-          : 'JPG, PNG ou WEBP até 5 MB cada (você pode selecionar até 3 imagens)';
+        photosHint.textContent = selectedFiles.length >= 3
+          ? 'Limite de 3 fotos atingido (clique no × para trocar alguma)'
+          : selectedFiles.length
+            ? `${selectedFiles.length} foto(s) pronta(s) — clique para adicionar mais`
+            : 'JPG, PNG ou WEBP até 5 MB cada — você pode adicionar uma por vez ou selecionar até 3 juntas';
       }
 
-      files.forEach((file) => {
+      selectedFiles.forEach((file, index) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'upload-preview-item';
+
           const img = document.createElement('img');
           img.src = String(ev.target?.result || '');
           img.alt = file.name;
-          photosPreview.appendChild(img);
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'upload-preview-remove';
+          removeBtn.setAttribute('aria-label', `Remover foto ${index + 1}`);
+          removeBtn.textContent = '×';
+          removeBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            selectedFiles.splice(index, 1);
+            syncInputFiles();
+            renderPhotoPreviews();
+          });
+
+          wrap.appendChild(img);
+          wrap.appendChild(removeBtn);
+          photosPreview.appendChild(wrap);
         };
         reader.readAsDataURL(file);
       });
+    };
+
+    photosInput.addEventListener('change', () => {
+      const incoming = Array.from(photosInput.files || []);
+      if (!incoming.length) return;
+
+      if (selectedFiles.length + incoming.length > 3) {
+        showToast('Você pode enviar no máximo 3 fotos por animal.');
+        const space = Math.max(0, 3 - selectedFiles.length);
+        selectedFiles = selectedFiles.concat(incoming.slice(0, space));
+      } else {
+        selectedFiles = selectedFiles.concat(incoming);
+      }
+      syncInputFiles();
+      renderPhotoPreviews();
     });
   }
 
