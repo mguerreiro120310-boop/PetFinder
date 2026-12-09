@@ -15,6 +15,27 @@ $featuredPost = $recentPosts[0] ?? null;
 require_once __DIR__ . '/includes/header.php';
 ?>
 
+<section class="home-banner-wrap">
+  <div class="container">
+    <div class="home-banner">
+      <div class="home-banner-content">
+        <span class="home-banner-tag">PetFinder • Reencontros que transformam</span>
+        <h2 class="home-banner-title">Cada compartilhamento pode trazer um melhor amigo de volta para casa.</h2>
+        <p class="home-banner-text">
+          Conectamos tutores e a comunidade em tempo real para localizar animais perdidos de forma rápida, solidária e sem burocracia.
+        </p>
+        <div class="home-banner-actions">
+          <a class="btn btn-orange" href="<?= e(baseUrl('cadastrar_animal.php')) ?>">Reportar animal perdido</a>
+          <a class="btn btn-outline" href="<?= e(baseUrl('feed.php')) ?>" style="background:rgba(255,255,255,0.95);">Explorar feed</a>
+        </div>
+      </div>
+      <div class="home-banner-media">
+        <img src="<?= e(baseUrl('assets/img/banner-pet.jpg')) ?>" alt="Animal de estimação esperando reencontro com sua família">
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="hero">
   <div class="container hero-grid">
     <div>
