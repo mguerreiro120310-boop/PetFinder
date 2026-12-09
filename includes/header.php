@@ -23,7 +23,7 @@ $cssVer = @filemtime(__DIR__ . '/../assets/css/style.css') ?: '20261209';
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= e(baseUrl('assets/css/style.css')) ?>?v=<?= e((string) $cssVer) ?>">
 </head>
-<body>
+<body class="<?= $currentPage === 'index.php' ? 'page-home' : '' ?>">
   <header class="navbar">
     <div class="container navbar-inner">
       <a class="brand" href="<?= e(baseUrl('index.php')) ?>">

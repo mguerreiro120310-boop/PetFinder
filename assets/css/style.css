@@ -424,6 +424,42 @@ img {
   border-bottom: 1px solid var(--border);
 }
 
+/* Fundo degradê orgânico branco -> azul exclusivo da página inicial (teste) */
+body.page-home {
+  background-color: #d8eeff;
+  background-image:
+    radial-gradient(ellipse 68% 48% at 48% 4%, #ffffff 0%, rgba(255, 255, 255, 0.92) 38%, rgba(255, 255, 255, 0) 76%),
+    radial-gradient(ellipse 55% 42% at 96% 58%, #e4f3ff 0%, rgba(228, 243, 255, 0) 70%),
+    radial-gradient(ellipse 72% 58% at 22% 96%, #1f7fe5 0%, #3d98f2 34%, rgba(61, 152, 242, 0) 75%),
+    radial-gradient(ellipse 65% 48% at 80% 100%, #3b95ee 0%, rgba(59, 149, 238, 0) 72%),
+    radial-gradient(ellipse 75% 60% at 8% 36%, #b8dfff 0%, rgba(184, 223, 255, 0) 72%),
+    linear-gradient(180deg, #f4faff 0%, #cbe6ff 48%, #5ca9f5 84%, #2583e6 100%);
+  background-attachment: fixed;
+}
+
+body.page-home .hero {
+  background: transparent;
+  border-bottom: none;
+}
+
+body.page-home .stat-card,
+body.page-home .step-card,
+body.page-home .preview-card,
+body.page-home .hero-showcase {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+}
+
+body.page-home .section-subtitle {
+  color: #334155;
+}
+
+@media (max-width: 767px) {
+  body.page-home {
+    background-attachment: scroll;
+  }
+}
+
 .hero-grid {
   display: grid;
   grid-template-columns: 1fr;
