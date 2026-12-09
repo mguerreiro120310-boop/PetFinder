@@ -17,6 +17,19 @@ $cssVer = @filemtime(__DIR__ . '/../assets/css/style.css') ?: '20261209';
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="<?= e($csrf) ?>">
   <meta name="base-url" content="<?= e($base) ?>">
+  <meta name="theme-color" content="#3d6294">
+  <meta name="description" content="PetFinder — Comunidade unida para encontrar animais desaparecidos e reuni-los com suas famílias.">
+  <?php
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') ? 'https' : 'http';
+    $origin = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    $ogImage = $origin . baseUrl('assets/img/banner-pet.jpg');
+  ?>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="<?= e($pageTitle) ?>">
+  <meta property="og:description" content="Seu melhor amigo pode estar mais perto do que você imagina. Publique alertas e ajude a encontrar animais perdidos.">
+  <meta property="og:image" content="<?= e($ogImage) ?>">
+  <link rel="icon" type="image/svg+xml" href="<?= e(baseUrl('assets/img/favicon.svg')) ?>">
+  <link rel="apple-touch-icon" href="<?= e(baseUrl('assets/img/banner-pet.jpg')) ?>">
   <title><?= e($pageTitle) ?></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

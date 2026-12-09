@@ -407,6 +407,8 @@ $jsVer = @filemtime(__DIR__ . '/../assets/js/app.js') ?: '20261209';
   <meta name="robots" content="noindex, nofollow">
   <meta name="csrf-token" content="<?= e($csrf) ?>">
   <meta name="base-url" content="<?= e($base) ?>">
+  <meta name="theme-color" content="#2c4469">
+  <link rel="icon" type="image/svg+xml" href="<?= e(baseUrl('assets/img/favicon.svg')) ?>">
   <title>PetFinder • Painel Interno de Administração</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
