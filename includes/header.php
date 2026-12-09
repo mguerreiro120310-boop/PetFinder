@@ -23,7 +23,16 @@ $cssVer = @filemtime(__DIR__ . '/../assets/css/style.css') ?: '20261209';
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= e(baseUrl('assets/css/style.css')) ?>?v=<?= e((string) $cssVer) ?>">
 </head>
-<body class="<?= $currentPage === 'index.php' ? 'page-home' : '' ?>">
+<?php
+$pageGradientClass = match ($currentPage) {
+    'index.php' => 'page-gradient page-home',
+    'feed.php' => 'page-gradient page-feed',
+    'recompensas.php' => 'page-gradient page-recompensas',
+    'cadastrar_animal.php' => 'page-gradient page-cadastrar',
+    default => 'page-gradient page-publicacao',
+};
+?>
+<body class="<?= e($pageGradientClass) ?>">
   <header class="navbar">
     <div class="container navbar-inner">
       <a class="brand" href="<?= e(baseUrl('index.php')) ?>">
