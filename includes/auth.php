@@ -27,7 +27,7 @@ set_exception_handler(static function (Throwable $e): void {
     echo '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>PetFinder — Indisponível</title></head>'
         . '<body style="font-family:sans-serif;background:#f8fafc;color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">'
         . '<div style="max-width:440px;text-align:center;padding:24px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;">'
-        . '<h1 style="color:#1d4ed8;margin-top:0;">PetFinder</h1>'
+        . '<h1 style="color:#527bb3;margin-top:0;">PetFinder</h1>'
         . '<p>O serviço está temporariamente indisponível. Tente novamente em instantes.</p>'
         . '</div></body></html>';
 });
