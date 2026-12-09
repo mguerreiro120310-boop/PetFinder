@@ -30,7 +30,8 @@ require_once __DIR__ . '/includes/header.php';
         </div>
       </div>
       <div class="home-banner-media">
-        <img src="<?= e(baseUrl('assets/img/banner-pet.jpg')) ?>" alt="Animal de estimação esperando reencontro com sua família">
+        <?php $bannerVer = @filemtime(__DIR__ . '/assets/img/banner-pet.jpg') ?: '2'; ?>
+        <img src="<?= e(baseUrl('assets/img/banner-pet.jpg')) ?>?v=<?= e((string) $bannerVer) ?>" alt="Filhote de gato esperando reencontro com sua família">
       </div>
     </div>
   </div>
