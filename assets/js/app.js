@@ -357,4 +357,41 @@
     field.addEventListener('input', updateCounter);
     updateCounter();
   });
+
+  // PWA: registro do Service Worker e botão "Instalar App"
+  if ('serviceWorker' in navigator && !window.location.pathname.includes('/admin')) {
+    window.addEventListener('load', () => {
+      const swUrl = `${basePath || ''}/sw.js`;
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    });
+  }
+
+  let deferredInstallPrompt = null;
+  const installBtn = document.getElementById('pwa-install-btn');
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    if (installBtn) {
+      installBtn.style.display = 'inline-flex';
+    }
+  });
+
+  installBtn?.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice;
+    if (choice?.outcome === 'accepted') {
+      showToast('PetFinder instalado com sucesso!');
+    }
+    deferredInstallPrompt = null;
+    installBtn.style.display = 'none';
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    if (installBtn) {
+      installBtn.style.display = 'none';
+    }
+  });
 })();

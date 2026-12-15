@@ -28,8 +28,13 @@ $cssVer = @filemtime(__DIR__ . '/../assets/css/style.css') ?: '20261209';
   <meta property="og:title" content="<?= e($pageTitle) ?>">
   <meta property="og:description" content="Seu melhor amigo pode estar mais perto do que você imagina. Publique alertas e ajude a encontrar animais perdidos.">
   <meta property="og:image" content="<?= e($ogImage) ?>">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="PetFinder">
+  <link rel="manifest" href="<?= e(baseUrl('manifest.php')) ?>">
   <link rel="icon" type="image/svg+xml" href="<?= e(baseUrl('assets/img/favicon.svg')) ?>">
-  <link rel="apple-touch-icon" href="<?= e(baseUrl('assets/img/banner-pet.jpg')) ?>">
+  <link rel="apple-touch-icon" href="<?= e(baseUrl('assets/img/icon-192.png')) ?>">
   <title><?= e($pageTitle) ?></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -65,6 +70,9 @@ $pageGradientClass = match ($currentPage) {
       </nav>
 
       <div class="nav-actions">
+        <button type="button" id="pwa-install-btn" class="btn btn-outline btn-sm" style="display:none;" aria-label="Instalar aplicativo PetFinder">
+          Instalar App
+        </button>
         <a class="btn btn-orange btn-sm" href="<?= e(baseUrl('cadastrar_animal.php')) ?>">+ Reportar Perdido</a>
       </div>
     </div>
